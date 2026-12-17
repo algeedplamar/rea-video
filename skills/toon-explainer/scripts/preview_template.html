@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>__TITLE__</title>
+<meta name="claude:search" content="Prévia 3D interativa em tempo real de um vídeo vertical em estilo toon, exportada do Blender: casa de bonecas em corte com personagens animados e uma câmera contínua. Dá para tocar, pausar, arrastar a linha do tempo e soltar a câmera para girar pela cena. Visual cel-shaded com contorno de tinta e legendas palavra a palavra.">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Poppins:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#E3DED6,#1b1714);--ink:light-dark(#1E120C,#F1E9DE);--soft:light-dark(#6c6259,#b5aa9d);--card:light-dark(#F6F3EF,#2a2420);--acc:#2F7F7A;--yel:#E9C25A}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Poppins,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1100px;margin:0 auto;padding:12px 12px 24px;display:flex;gap:20px;align-items:flex-start;justify-content:center;flex-wrap:wrap}
+#stage{position:relative;height:min(calc(100svh - 170px),900px);min-height:420px;aspect-ratio:9/16;max-width:100%;border-radius:14px;overflow:hidden;background:#E3DED6;touch-action:none;container-type:size}
+#stage canvas{display:block;width:100%;height:100%}
+#load{position:absolute;inset:0;display:grid;place-items:center;color:#1E120C;font-weight:600;text-align:center;padding:20px}
+.cap{position:absolute;left:0;right:0;text-align:center;pointer-events:none;padding:0 8%}
+#cap{top:66%;font:600 clamp(18px,5.2cqh,40px)/1.1 Poppins,sans-serif;color:#fff;text-shadow:0 0 3px #1E120C,0 0 3px #1E120C,0 2px 2px #1E120C}
+#key{top:75%;font:clamp(24px,6.6cqh,52px)/1.05 "Lilita One",sans-serif;color:var(--yel);text-shadow:0 0 4px #1E120C,0 0 4px #1E120C,0 3px 0 #1E120C;transform-origin:50% 60%}
+#rw{position:absolute;left:50%;top:40%;width:34%;transform:translate(-50%,-50%);display:none;pointer-events:none;filter:drop-shadow(0 3px 0 #1E120C)}
+#free-tag{position:absolute;top:10px;left:10px;background:#1E120Ccc;color:#fff;font-size:13px;padding:4px 10px;border-radius:99px;display:none}
+aside{flex:1 1 300px;max-width:420px;display:flex;flex-direction:column;gap:12px}
+h1{font:30px/1.05 "Lilita One",sans-serif;margin:4px 0 0}
+.bar{display:flex;gap:8px;align-items:center}
+button{font:600 15px Poppins,sans-serif;border:0;border-radius:12px;min-height:44px;padding:0 14px;background:var(--card);color:var(--ink);cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+#play{background:var(--acc);color:#fff;min-width:56px;font-size:18px}
+#free[aria-pressed=true]{background:#1E120C;color:#fff}
+input[type=range]{flex:1;accent-color:var(--acc);height:44px}
+#time{font-variant-numeric:tabular-nums;font-size:14px;color:var(--soft);white-space:nowrap;width:92px;text-align:right}
+.note{font-size:14px;color:var(--soft);margin:0}
+@media(max-width:700px){main{padding:8px 8px 20px;gap:10px}#stage{height:calc(100svh - 160px)}aside{max-width:none}h1{display:none}.note{display:none}}
+</style>
+</head>
+<body>
+<main>
+  <div id="stage">
+    <div id="load">Carregando a cena 3D…</div>
+    <div id="cap" class="cap"></div>
+    <div id="key" class="cap"></div>
+    <svg id="rw" viewBox="0 0 120 70" aria-hidden="true"><path d="M58 5 L8 35 L58 65 Z M112 5 L62 35 L112 65 Z" fill="#fff" stroke="#1E120C" stroke-width="5" stroke-linejoin="round"/></svg>
+    <div id="free-tag">Câmera livre: arraste para girar, pinça para zoom</div>
+  </div>
+  <aside>
+    <h1>__TITLE__</h1>
+    <div class="bar">
+      <button id="play" aria-label="Pausar">❚❚</button>
+      <input id="seek" type="range" min="0" max="10" step="0.01" value="0" aria-label="Tempo">
+      <span id="time"></span>
+    </div>
+    <div class="bar">
+      <button id="free" aria-pressed="false">Câmera livre</button>
+      <button id="speed">Velocidade 1×</button>
+    </div>
+    <p class="note">Prévia em tempo real exportada do Blender pelo toon-explainer. O vídeo final sai do render do Blender.</p>
+  </aside>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js"></script>
+<script id="glb" type="text/plain">__GLB__</script>
+<script>
+{
+const META = /*__META__*/null;
+const T = window.THREE, stage = document.getElementById('stage'), loadEl = document.getElementById('load');
+if (!T || !T.GLTFLoader) { loadEl.textContent = 'Não foi possível carregar o Three.js.'; throw new Error('three'); }
+const PI = Math.PI;
+const scene = new T.Scene();
+scene.background = new T.Color(META.bg);
+// light from toon_kit.LIGHT_DIR, converted to y-up
+const sun = new T.DirectionalLight(0xffffff, 1); sun.position.set(-0.35, 0.76, 0.55); scene.add(sun);
+
+// ---------------------------------------------------------------- toon materials from the Blender recipes
+function gradTex(fn, n = 64, nearest) {
+  const d = new Uint8Array(n * 4);
+  for (let i = 0; i < n; i++) { const v = Math.round(Math.min(1, fn(2 * (i + 0.5) / n - 1)) * 255); d.set([v, v, v, 255], i * 4); }
+  const t = new T.DataTexture(d, n, 1, T.RGBAFormat); t.minFilter = t.magFilter = nearest ? T.NearestFilter : T.LinearFilter; t.needsUpdate = true; return t;
+}
+const ease = (a, b, x) => { const s = Math.max(0, Math.min(1, (x - a) / (b - a))); return s * s * (3 - 2 * s); };
+const G2 = gradTex(d => d < 0.05 ? 0.86 : 1, 64, true);
+const G3 = gradTex(d => d < 0.05 ? 0.84 + 0.09 * ease(-0.05, 0.05, d) : d < 0.42 ? 0.93 : 0.93 + 0.07 * ease(0.42, 0.55, d));
+const hex = c => new T.Color(c);
+const PAT = {  // GLSL per pattern; b = Blender object coords, g = generated (0..1 in rest bbox)
+  wood: `float row=floor(v.y/plank);float u=v.x+mod(row,2.)*.5*len;
+    float fw=max(fwidth(v.y),fwidth(v.x))*1.3;
+    float seam=step(fract(v.y/plank)*plank,max(.006,fw))+step(fract(u/len)*len,max(.006,fw));
+    float n=b.x*sc*20.+1.8*(sin(b.y*sc*1.9+sin(b.x*sc*.7)*2.)+.5*sin(b.y*sc*4.3+b.x*sc));
+    float gr=step(fract(n/6.2832),max(.022,fwidth(n/6.2832)*1.2));
+    col=mix(cA,cB,gr);col=mix(col,cC,min(seam,1.));`,
+  rings: `float n=length(b*sc)*20.;float f=fract(n/6.2832);col=mix(cA,cB,step(f,max(.03,fwidth(n/6.2832)*1.3)));`,
+  tiles: `vec2 q=b.xy/size;vec2 f=fract(q);float m=.012;vec2 fw=fwidth(q)*1.2;float gl=max(step(f.x,max(m,fw.x)),step(f.y,max(m,fw.y)));col=mix(cA,cB,gl);`,
+  stripes: `float n=b.x*sc*20.+1.5*sin(b.y*sc*3.+b.z*sc*2.);float f=fract(n/6.2832);col=mix(cB,cA,step(f,wd));`,
+  fur: `float n=g.x*sc*20.+.9*sin(g.y*sc*2.5+g.z*sc*3.);float f=.5+.5*sin(n-1.5708);col=mix(cB,cA,step(f,wd));`,
+};
+const matCache = {};
+function toonMat(r, geo) {
+  const k = JSON.stringify(r) + (r.kind === 'fur' ? geo.uuid : '');
+  if (matCache[k]) return matCache[k];
+  let m;
+  if (r.kind === 'shadow') m = new T.MeshBasicMaterial({ color: 0x5A3A20, transparent: true, opacity: 0.16, depthWrite: false });
+  else if (r.kind === 'flat' || r.kind === 'char') m = new T.MeshToonMaterial({ color: hex(r.color), gradientMap: r.kind === 'char' ? G3 : G2 });
+  else {
+    m = new T.MeshToonMaterial({ color: 0xffffff, gradientMap: r.kind === 'fur' ? G3 : G2 });
+    const cols = r.kind === 'wood' ? [r.base, r.grain, r.seam] : r.kind === 'rings' ? [r.base, r.line, r.line] : r.kind === 'tiles' ? [r.base, r.grout, r.grout] : [r.stripe, r.base, r.base];
+    geo.computeBoundingBox(); const bb = geo.boundingBox;
+    const u = { cA: { value: hex(cols[0]) }, cB: { value: hex(cols[1]) }, cC: { value: hex(cols[2]) }, sc: { value: r.scale || 1 }, plank: { value: r.plank || 0.2 }, len: { value: r.length || 1.4 }, size: { value: r.size || 1.2 }, wd: { value: r.width || 0.2 },
+      bmin: { value: new T.Vector3(bb.min.x, -bb.max.z, bb.min.y) }, bsize: { value: new T.Vector3(bb.max.x - bb.min.x, bb.max.z - bb.min.z, bb.max.y - bb.min.y) } };
+    m.onBeforeCompile = s => {
+      Object.assign(s.uniforms, u);
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vB;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvB=vec3(position.x,-position.z,position.y);');
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vB;uniform vec3 cA,cB,cC,bmin,bsize;uniform float sc,plank,len,size,wd;')
+        .replace('vec4 diffuseColor = vec4( diffuse, opacity );', `vec3 b=vB;vec3 g=(b-bmin)/max(bsize,vec3(1e-4));vec2 v=vec2(-b.y,b.x);vec3 col=cA;${PAT[r.kind]}vec4 diffuseColor=vec4(col,opacity);`);
+    };
+    m.customProgramCacheKey = () => r.kind;
+  }
+  return (matCache[k] = m);
+}
+
+// ---------------------------------------------------------------- ink outline pass (object id + normal + depth)
+const idCache = new Map();
+function idMat(id, side) {
+  const k = id + '|' + side;
+  if (!idCache.has(k)) idCache.set(k, new T.ShaderMaterial({
+    side, uniforms: { id: { value: id } },
+    vertexShader: `#include <common>
+#include <morphtarget_pars_vertex>
+#include <skinning_pars_vertex>
+varying vec3 vN;
+void main(){
+#include <beginnormal_vertex>
+#include <morphnormal_vertex>
+#include <skinbase_vertex>
+#include <skinnormal_vertex>
+#include <defaultnormal_vertex>
+#include <begin_vertex>
+#include <morphtarget_vertex>
+#include <skinning_vertex>
+#include <project_vertex>
+vN=normalize(transformedNormal);}`,
+    fragmentShader: 'uniform float id;varying vec3 vN;void main(){vec3 n=normalize(vN);if(!gl_FrontFacing)n=-n;gl_FragColor=vec4(n*.5+.5,id);}'
+  }));
+  return idCache.get(k);
+}
+const camera = new T.PerspectiveCamera(40, 9 / 16, 0.05, 300);
+const quadCam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+const comp = new T.ShaderMaterial({
+  uniforms: { tC: { value: null }, tI: { value: null }, tD: { value: null }, px: { value: new T.Vector2() }, near: { value: camera.near }, far: { value: camera.far }, ink: { value: new T.Color('#1E120C') } },
+  vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',
+  fragmentShader: `precision highp float;varying vec2 vUv;uniform sampler2D tC,tI,tD;uniform vec2 px;uniform float near,far;uniform vec3 ink;
+  float lin(float z){return near*far/(far-z*(far-near));}
+  void main(){
+    vec4 c=texture2D(tC,vUv);vec4 i0=texture2D(tI,vUv);float d0=lin(texture2D(tD,vUv).x);
+    vec3 n0=i0.xyz*2.-1.;float e=0.;float dl[4];
+    vec2 o[4];o[0]=vec2(px.x,0.);o[1]=vec2(-px.x,0.);o[2]=vec2(0.,px.y);o[3]=vec2(0.,-px.y);
+    for(int k=0;k<4;k++){vec4 ik=texture2D(tI,vUv+o[k]);float dk=lin(texture2D(tD,vUv+o[k]).x);dl[k]=dk;
+      float closer=step(d0,dk*1.002);
+      float both=step(.01,i0.a)*step(.01,ik.a);
+      float nd=dot(n0,ik.xyz*2.-1.);
+      float coplanar=step(length(texture2D(tC,vUv+o[k]).rgb-c.rgb),.03)*step(abs(dk-d0),.004*d0);   // z-fighting faces of one colour
+      if(abs(ik.a-i0.a)>.003)e=max(e,closer*both*(1.-coplanar));
+      e=max(e,smoothstep(.82,.55,nd)*closer*both*(1.-coplanar));
+    }
+    float lap=abs(dl[0]+dl[1]-2.*d0)+abs(dl[2]+dl[3]-2.*d0);
+    e=max(e,smoothstep(.015,.04,lap/d0));
+    gl_FragColor=vec4(mix(c.rgb,ink,e*.92),1.);
+  }`,
+  depthTest: false, depthWrite: false
+});
+const quadScene = new T.Scene(); quadScene.add(new T.Mesh(new T.PlaneGeometry(2, 2), comp));
+const renderer = new T.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+stage.prepend(renderer.domElement);
+let rtC, rtI;
+function resize() {
+  const w = stage.clientWidth, h = stage.clientHeight, pr = renderer.getPixelRatio();
+  renderer.setSize(w, h, false); renderer.domElement.style.width = '100%'; renderer.domElement.style.height = '100%';
+  const W2 = Math.round(w * pr), H2 = Math.round(h * pr);
+  rtC?.dispose(); rtI?.dispose();
+  rtC = new T.WebGLRenderTarget(W2, H2, { samples: 4 });
+  rtI = new T.WebGLRenderTarget(W2, H2, { minFilter: T.NearestFilter, magFilter: T.NearestFilter });
+  rtI.depthTexture = new T.DepthTexture(W2, H2); rtI.depthTexture.type = T.UnsignedIntType;
+  const off = Math.max(1, H2 / 1280 * 1.35); comp.uniforms.px.value.set(off / W2, off / H2);
+  camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+const meshes = [];
+function render() {
+  renderer.setRenderTarget(rtC); renderer.setClearColor(0x000000, 1); renderer.render(scene, camera);
+  const bg = scene.background; scene.background = null; renderer.setClearColor(0x808080, 0);
+  for (const m of meshes) { m.userData.mat = m.material; if (m.userData.noId) m.visible = false; else m.material = idMat(m.userData.id, m.material.side); }
+  renderer.setRenderTarget(rtI); renderer.clear(); renderer.render(scene, camera);
+  for (const m of meshes) { m.material = m.userData.mat; if (m.userData.noId) m.visible = m.userData.show !== false; }
+  scene.background = bg;
+  comp.uniforms.tC.value = rtC.texture; comp.uniforms.tI.value = rtI.texture; comp.uniforms.tD.value = rtI.depthTexture;
+  renderer.setRenderTarget(null); renderer.render(quadScene, quadCam);
+}
+
+// ---------------------------------------------------------------- edit (video time -> scene time)
+const fps = META.fps, t0 = (META.f0 - 1) / fps, t1 = (META.f1 - 1) / fps;
+const segs = []; let DUR = 0;
+for (const [a, b, sp] of META.edit) { const d = Math.abs(b - a) / sp; segs.push({ a, b, s: DUR, d }); DUR += d; }
+function sceneTime(te) {
+  for (const g of segs) if (te < g.s + g.d || g === segs[segs.length - 1]) {
+    const k = Math.min(1, Math.max(0, (te - g.s) / g.d)); return { ts: g.a + (g.b - g.a) * k, rw: g.b < g.a };
+  }
+  return { ts: t0, rw: false };
+}
+// camera samples: [x,y,z, qx,qy,qz,qw, vfov] per frame from f0
+const CQ = META.cam, qa = new T.Quaternion(), qb = new T.Quaternion();
+function camAt(ts, outP, outQ) {
+  const f = Math.max(0, Math.min(CQ.length - 1, ts * fps + 1 - META.f0)), i = Math.min(CQ.length - 2, Math.floor(f)), k = Math.max(0, f - i);
+  const A = CQ[i], B = CQ[Math.min(i + 1, CQ.length - 1)];
+  outP.set(A[0] + (B[0] - A[0]) * k, A[1] + (B[1] - A[1]) * k, A[2] + (B[2] - A[2]) * k);
+  qa.set(A[3], A[4], A[5], A[6]); qb.set(B[3], B[4], B[5], B[6]); outQ.slerpQuaternions(qa, qb, k);
+  return A[7] + (B[7] - A[7]) * k;
+}
+
+// ---------------------------------------------------------------- captions (same rules as captions.py, simplified)
+const norm = s => s.toLowerCase().replace(/[.,:;!?…"“”]/g, '');
+const WORDS = META.words.map(([w, s, e], i, all) => {
+  const prev = all[i - 1]?.[0] || '.'; const keep = /^[A-ZÀ-Ý]/.test(w) && !/[.!?…:]$/.test(prev) && i > 0;
+  return { w: keep ? w.replace(/[.,:;!?…]/g, '') : norm(w), k: norm(w), s, e };
+});
+const items = []; {
+  const phr = META.keywords.map(p => p.split(/\s+/).map(norm)); const used = new Set();
+  let i = 0;
+  while (i < WORDS.length) {
+    const hit = phr.findIndex((p, j) => !used.has(j) && p.every((x, n) => WORDS[i + n]?.k === x));
+    if (hit >= 0) { used.add(hit); const n = phr[hit].length; items.push({ key: true, ws: WORDS.slice(i, i + n) }); i += n; continue; }
+    const a = WORDS[i], b = WORDS[i + 1];
+    const bKey = b && phr.some((p, j) => !used.has(j) && p[0] === b.k);
+    if (b && !bKey && (a.w + ' ' + b.w).length <= 12 && b.s - a.e < 0.25) { items.push({ ws: [a, b] }); i += 2; } else { items.push({ ws: [a] }); i++; }
+  }
+  items.forEach((it, j) => { it.s = it.ws[0].s; const nx = items[j + 1]; it.e = Math.min(it.ws[it.ws.length - 1].e + (it.key ? 1.1 : 0.35), nx ? nx.ws[0].s : 1e9); });
+}
+const capEl = document.getElementById('cap'), keyEl = document.getElementById('key'), rwEl = document.getElementById('rw');
+function captions(te) {
+  let plain = '', key = '', ks = 1;
+  for (const it of items) if (te >= it.s && te < it.e) {
+    if (it.key) { key = it.ws.map(w => w.w).join(' '); ks = Math.min(1, 0.6 + (te - it.s) / 0.15 * 0.4); }
+    else plain = it.ws.filter(w => te >= w.s).map(w => w.w).join(' ');
+  }
+  if (capEl.textContent !== plain) capEl.textContent = plain;
+  if (keyEl.textContent !== key) keyEl.textContent = key;
+  keyEl.style.transform = `scale(${ks})`;
+}
+
+// ---------------------------------------------------------------- UI
+let te = 0, playing = true, speed = 1, free = false, mixer = null, clips = [];
+const playBtn = document.getElementById('play'), seek = document.getElementById('seek'), timeEl = document.getElementById('time');
+const freeBtn = document.getElementById('free'), speedBtn = document.getElementById('speed'), freeTag = document.getElementById('free-tag');
+seek.max = DUR.toFixed(2);
+const fmt = x => x.toFixed(1).replace('.', ',');
+function sync() {
+  playBtn.textContent = playing ? '❚❚' : '▶'; playBtn.setAttribute('aria-label', playing ? 'Pausar' : 'Tocar');
+  seek.value = te; timeEl.textContent = `${fmt(te)} / ${fmt(DUR)} s`;
+}
+playBtn.addEventListener('click', () => { playing = !playing; sync(); });
+seek.addEventListener('input', () => { te = +seek.value; sync(); });
+speedBtn.addEventListener('click', () => { speed = speed === 1 ? 0.5 : speed === 0.5 ? 0.25 : 1; speedBtn.textContent = `Velocidade ${String(speed).replace('.', ',')}×`; });
+const controls = new T.OrbitControls(camera, renderer.domElement);
+controls.enabled = false; controls.enableDamping = true; controls.maxDistance = 40; controls.maxPolarAngle = PI * 0.49;
+// camera path line + ghost camera for free mode
+const pts = []; const P = new T.Vector3(), Q = new T.Quaternion();
+for (let f = 0; f < CQ.length; f++) pts.push(new T.Vector3(CQ[f][0], CQ[f][1], CQ[f][2]));
+const pathLine = new T.Line(new T.BufferGeometry().setFromPoints(pts), new T.LineDashedMaterial({ color: 0xC0392B, dashSize: 0.12, gapSize: 0.08 }));
+pathLine.computeLineDistances(); pathLine.visible = false; pathLine.userData = { noId: true, show: false }; scene.add(pathLine);
+const ghost = new T.Group(); ghost.visible = false; scene.add(ghost);
+{ const m = new T.MeshBasicMaterial({ color: 0xC0392B });
+  const b = new T.Mesh(new T.BoxGeometry(0.22, 0.16, 0.16), m); b.userData = { noId: true, show: false }; ghost.add(b);
+  const c = new T.Mesh(new T.ConeGeometry(0.1, 0.16, 4), m); c.rotation.x = -PI / 2; c.position.z = -0.14; c.userData = { noId: true, show: false }; ghost.add(c); }
+let center = new T.Vector3(), radius = 6;
+function setFree(on) {
+  free = on; controls.enabled = on; freeBtn.setAttribute('aria-pressed', on);
+  pathLine.visible = ghost.visible = on; pathLine.userData.show = on; ghost.children.forEach(c => c.userData.show = on);
+  freeTag.style.display = on ? 'block' : 'none';
+  if (on) { controls.target.copy(center); camera.position.copy(center).add(new T.Vector3(0.35, 0.75, 1).normalize().multiplyScalar(radius * 1.6)); camera.fov = 46; camera.updateProjectionMatrix(); controls.update(); }
+}
+freeBtn.addEventListener('click', () => setFree(!free));
+renderer.domElement.addEventListener('click', () => { if (!free) { playing = !playing; sync(); } });
+addEventListener('keydown', e => { if (e.key === ' ') { e.preventDefault(); playBtn.click(); } });
+
+function update(te) {
+  const { ts, rw } = sceneTime(te);
+  if (mixer) { for (const a of clips) a.time = Math.min(ts + 1 / fps, a.getClip().duration); mixer.update(0); }
+  const fov = camAt(ts, P, Q);
+  if (!free) { camera.position.copy(P); camera.quaternion.copy(Q); if (Math.abs(camera.fov - fov) > 1e-3) { camera.fov = fov; camera.updateProjectionMatrix(); } }
+  else controls.update();
+  ghost.position.copy(P); ghost.quaternion.copy(Q);
+  rwEl.style.display = rw ? 'block' : 'none';
+  captions(te);
+}
+let last = performance.now(), tick = 0;
+function frame(now) {
+  const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  if (playing) { te += dt * speed; if (te >= DUR) te = 0; }
+  update(te); render();
+  if (++tick % 6 === 0 || !playing) sync();
+  requestAnimationFrame(frame);
+}
+
+// ---------------------------------------------------------------- load the scene
+const b64 = document.getElementById('glb').textContent.trim();
+const bin = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+new T.GLTFLoader().parse(bin.buffer, '', gltf => {
+  const root = gltf.scene; scene.add(root);
+  root.traverse(o => {
+    if (!o.isMesh) return;
+    let p = o, line = 1, id = 0;
+    while (p) { if (p.userData.toon_id !== undefined) { id = p.userData.toon_id; line = p.userData.toon_line; break; } p = p.parent; }
+    const r = META.materials[o.material?.name] || { kind: 'flat', color: '#' + (o.material?.color?.getHexString() || 'cccccc') };
+    o.material = toonMat(r, o.geometry);
+    o.frustumCulled = !o.isSkinnedMesh;
+    o.userData.noId = r.kind === 'shadow';
+    o.userData.id = line ? ((id * 0.61803398875) % 1) * 0.97 + 0.02 : 0;
+    meshes.push(o);
+  });
+  const bb = new T.Box3();
+  root.traverse(o => { if (o.isMesh && !o.userData.noId) { const b = new T.Box3().setFromObject(o); if (b.max.x - b.min.x < 30) bb.union(b); } });
+  bb.getCenter(center); radius = bb.getSize(new T.Vector3()).length() / 2;
+  if (gltf.animations.length) { mixer = new T.AnimationMixer(root); clips = gltf.animations.map(c => { const a = mixer.clipAction(c); a.play(); a.paused = true; return a; }); }
+  loadEl.remove(); resize(); new ResizeObserver(resize).observe(stage); sync();
+  window.claude?.hot?.snapshot?.(() => ({ te, playing, free }));
+  const start = d => { if (d && typeof d.te === 'number') { te = d.te; playing = d.playing !== false; if (d.free) setFree(true); } requestAnimationFrame(frame); };
+  window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+}, err => { loadEl.textContent = 'Erro ao abrir a cena: ' + err; });
+}
+</script>
+</body>
+</html>

@@ -19,6 +19,7 @@ Skill para agentes de IA (Claude Code, Codex e outros que leem `SKILL.md`). Ela 
 | `scripts/setup_blender.sh`, `check_blender.py` | Instala o Blender (obrigatório) e prova que ele renderiza o visual toon |
 | `scripts/captions.py` | Gera as legendas (ASS) no estilo medido |
 | `scripts/check_cuts.py` | Confere que o vídeo não tem cortes |
+| `scripts/preview_export.py`, `preview_template.html` | Gera uma prévia interativa em HTML (abre no celular) da cena animada em ~10 s, para aprovar câmera e animação antes do render |
 | `demo/` | O que a skill entrega: o vídeo de 10 s feito com `example_build.py` e quadros-chave |
 
 ## Requisitos
