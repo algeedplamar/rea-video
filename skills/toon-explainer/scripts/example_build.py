@@ -1,5 +1,6 @@
 """Example build: a 10 s one-take toon short (new cat let loose -> hiss -> rewind -> own room -> door shut).
-Usage:  python3 example_build.py [--out DIR] [--frames 1.0 3.5 ...] [--from T]
+Usage:  python3 example_build.py [--out DIR] [--frames 1.0 3.5 ...] [--from T] [--to T]
+(Split --from/--to across several processes to use every CPU core.)
 Renders PNG frames to DIR/frames (default ./toon_out). See SKILL.md for the edit.
 
 Original notes:: new cat let loose -> hiss -> (rewind) -> own room -> door shut.
@@ -10,6 +11,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import toon_kit as K
+import toon_chars as C
 import bpy
 
 OUT = sys.argv[sys.argv.index('--out') + 1] if '--out' in sys.argv else os.path.abspath('toon_out')
@@ -81,51 +83,53 @@ K.ball((-0.06, 0.88, 1.0), 0.04, '#E9C25A', dh)
 K.key_rot(dh, 0, (0, 0, 3.0)); K.key_rot(dh, 7.1, (0, 0, 3.0)); K.key_rot(dh, 7.7, (0, 0, 0))   # opens flat against the wall
 
 # ---------------- characters
-tab = K.cat('tabby', 'grey', (0.2, -1.9, 0), heading=math.radians(140), size=1.25)
-kit = K.cat('kit', 'cream', (-2.65, 0.2, 0), heading=0.0, size=1.05)
-kit2 = K.cat('kit2', 'cream', (1.6, 0.6, 0), heading=math.radians(-120), size=1.05)
-woman = K.person('owner', (-1.75, 0.05, 0), heading=math.pi, shirt='#E9A93A', trousers='#5B6472', hair='#8A4B2A')
+tab = C.cat('resident', 'orange', (0.2, -1.9, 0), heading=math.radians(140), size=1.1)
+kit = C.cat('kit', 'grey', (-2.65, 0.2, 0), heading=0.0, size=0.85)
+kit2 = C.cat('kit2', 'grey', (1.6, 0.6, 0), heading=math.radians(-120), size=0.85)
+woman = C.person('owner', (-1.75, 0.05, 0), heading=math.pi, shirt='#E9A93A', trousers='#5B6472',
+                 hair='#8A4B2A', hair_style='bob')
 
 def cat_state(c, t, loc, heading, puff=0.0):
-    K.key_loc(c['root'], t, loc); K.key_rot(c['root'], t, (0, 0, heading)); K.cat_puff(c, t, puff)
+    K.key_loc(c['rig'], t, loc); K.key_rot(c['rig'], t, (0, 0, heading)); C.cat_puff(c, t, puff)
 
 # B1 0-2.4: owner kneels by the carrier and opens it; tabby walks over
-K.pose(woman, 0, **K.KNEEL, arms=((0.4, 0.3), (0.2, 0.2)))
-K.pose(woman, 1.0, **K.KNEEL, arms=((1.2, 0.2), (0.3, 0.3)))
-K.pose(woman, 1.6, **K.KNEEL, arms=((1.0, 0.1), (0.3, 0.3)))
+C.pose(woman, 0, **C.KNEEL, arms=((0.4, 0.3), (0.2, 0.2)))
+C.pose(woman, 1.0, **C.KNEEL, arms=((1.2, 0.2), (0.3, 0.3)))
+C.pose(woman, 1.6, **C.KNEEL, arms=((1.0, 0.1), (0.3, 0.3)))
 K.key_rot(cdoor, 0, (0, 0, 0)); K.key_rot(cdoor, 1.2, (0, 0, 0)); K.key_rot(cdoor, 1.7, (0, 0, -1.9))
 cat_state(tab, 0, (0.2, -1.9, 0), math.radians(150))
 cat_state(tab, 2.2, (-0.95, -0.95, 0), math.radians(160))
-K.cat_walk(tab, 0, 2.2)
+C.cat_walk(tab, 0, 2.2)
 cat_state(kit, 0, (-2.65, 0.2, 0), 0.0)
 cat_state(kit, 2.4, (-2.6, 0.2, 0), 0.0)
 cat_state(tab, 2.4, (-1.0, -0.95, 0), math.radians(165))
 # B2 2.4-4.4: kitten steps out, both puff and hiss
 cat_state(kit, 3.0, (-2.0, -0.4, 0), math.radians(-25))
-K.cat_walk(kit, 2.4, 3.0)
+C.cat_walk(kit, 2.4, 3.0)
 for c in (kit, tab):
-    K.cat_puff(c, 3.0, 0.0); K.cat_puff(c, 3.25, 1.0); K.cat_puff(c, 3.4, 1.0, 0.6); K.cat_puff(c, 3.55, 1.0, 1.0)
-    K.cat_puff(c, 3.75, 1.0, 0.7); K.cat_puff(c, 4.3667, 1.0, 0.9)
-K.pose(woman, 3.2, **K.KNEEL, arms=((0.9, 0.1), (0.3, 0.3)))
-K.pose(woman, 3.6, **dict(K.KNEEL, lean=0.1, head_tilt=-0.2), arms=((0.6, 1.2), (0.6, 1.2)))
-K.pose(woman, 4.3667, **dict(K.KNEEL, lean=0.1, head_tilt=-0.2), arms=((0.6, 1.2), (0.6, 1.2)))
+    C.cat_puff(c, 3.0, 0.0); C.cat_puff(c, 3.25, 1.0); C.cat_puff(c, 3.4, 1.0, 0.6); C.cat_puff(c, 3.55, 1.0, 1.0)
+    C.cat_puff(c, 3.75, 1.0, 0.7); C.cat_puff(c, 4.3667, 1.0, 0.9)
+C.pose(woman, 3.2, **C.KNEEL, arms=((0.9, 0.1), (0.3, 0.3)))
+C.pose(woman, 3.6, **dict(C.KNEEL, lean=0.1, head_tilt=-0.2), arms=((0.6, 1.2), (0.6, 1.2)))
+C.pose(woman, 4.3667, **dict(C.KNEEL, lean=0.1, head_tilt=-0.2), arms=((0.6, 1.2), (0.6, 1.2)))
 # reset at 4.4 to the 2.4 state (the edit rewinds to here)
 cat_state(kit, 4.4, (-2.6, 0.2, 0), 0.0)
 cat_state(tab, 4.4, (-1.0, -0.95, 0), math.radians(165))
 cat_state(tab, 6.0, (-2.3, 1.4, 0), math.radians(110))
-K.cat_walk(tab, 4.6, 6.0)
-K.pose(woman, 4.4, **K.KNEEL, arms=((1.0, 0.1), (0.3, 0.3)))
+C.cat_walk(tab, 4.6, 6.0)
+C.pose(woman, 4.4, **C.KNEEL, arms=((1.0, 0.1), (0.3, 0.3)))
 # owner gets up and goes to the room door while the camera is in the bedroom
-K.pose(woman, 4.9, **K.STAND)
-K.key_loc(woman['root'], 4.4, (-1.75, 0.05, 0)); K.key_loc(woman['root'], 6.2, (-0.6, -0.95, 0))
-K.key_rot(woman['root'], 4.4, (0, 0, math.pi)); K.key_rot(woman['root'], 5.0, (0, 0, math.radians(-30))); K.key_rot(woman['root'], 6.4, (0, 0, math.radians(40)))
-K.pose(woman, 6.6, **K.STAND)
-K.pose(woman, 7.1, **K.STAND, arms=((1.3, 0.1), (0.1, 0.1)))
-K.pose(woman, 7.7, **K.STAND, arms=((0.7, 0.2), (0.1, 0.1)))
+C.pose(woman, 4.9, **C.STAND)
+C.person_walk(woman, 5.0, 6.2)
+K.key_loc(woman['rig'], 4.4, (-1.75, 0.05, 0)); K.key_loc(woman['rig'], 6.2, (-0.6, -0.95, 0))
+K.key_rot(woman['rig'], 4.4, (0, 0, math.pi)); K.key_rot(woman['rig'], 5.0, (0, 0, math.radians(-30))); K.key_rot(woman['rig'], 6.4, (0, 0, math.radians(40)))
+C.pose(woman, 6.6, **C.STAND)
+C.pose(woman, 7.1, **C.STAND, arms=((1.3, 0.1), (0.1, 0.1)))
+C.pose(woman, 7.7, **C.STAND, arms=((0.7, 0.2), (0.1, 0.1)))
 # kitten in its own room
 cat_state(kit2, 4.4, (1.6, 0.6, 0), math.radians(-120))
 cat_state(kit2, 5.6, (1.45, 1.35, 0), math.radians(-80))
-K.cat_walk(kit2, 4.6, 5.6)
+C.cat_walk(kit2, 4.6, 5.6)
 
 # ---------------- one camera
 cam = K.Camera(sc, lens=28)
@@ -150,4 +154,5 @@ if __name__ == '__main__':
     else:
         os.makedirs(os.path.join(OUT, 'frames'), exist_ok=True)
         t0 = float(sys.argv[sys.argv.index('--from') + 1]) if '--from' in sys.argv else 0.0
-        K.render_frames(sc, os.path.join(OUT, 'frames'), t0, 9.0)
+        t1 = float(sys.argv[sys.argv.index('--to') + 1]) if '--to' in sys.argv else 9.0
+        K.render_frames(sc, os.path.join(OUT, 'frames'), t0, t1)

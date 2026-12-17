@@ -13,7 +13,8 @@ Skill para agentes de IA (Claude Code, Codex e outros que leem `SKILL.md`). Ela 
 |---|---|
 | `SKILL.md` | O fluxo completo que o agente segue: roteiro, voz, mapa de batidas de câmera, cena no Blender, animação, render, legendas, som, montagem e checagens |
 | `references/` | Especificação medida do formato, fórmula de roteiro, style bible (paleta, shader toon, linguagem de câmera), prompts para arte conceitual e um exemplo de 60 s |
-| `scripts/toon_kit.py` | Kit Blender pronto: material cel, contorno Freestyle, piso com veio ondulado, tapetes, paredes com portas, móveis e objetos, gatos (5 pelagens), dona com poses, câmera única |
+| `scripts/toon_kit.py` | Kit Blender pronto: material cel, contorno Freestyle com traço de mão, piso com veio ondulado, tapetes, paredes com portas, móveis e objetos, câmera única |
+| `scripts/toon_chars.py` | Personagens com esqueleto (rig) e malha lisa de uma peça: pessoa (3 cabelos, roupa configurável, poses, andar, boca) e gatos (6 pelagens, andar, eriçar e chiar, sentar) |
 | `scripts/example_build.py` | Uma cena completa de 10 s em plano-sequência, para copiar e adaptar |
 | `scripts/setup_blender.sh`, `check_blender.py` | Instala o Blender (obrigatório) e prova que ele renderiza o visual toon |
 | `scripts/captions.py` | Gera as legendas (ASS) no estilo medido |
@@ -40,11 +41,11 @@ Depois, peça ao agente: *"Faça um vídeo 3D toon de 60 s sobre como apresentar
 ## Nível de entrega (veja `demo/`)
 
 - Cenário 3D toon com perspectiva real, contorno de tinta, veio de madeira, móveis e objetos.
-- Personagens simples feitos de formas básicas: gatos com focinho, orelhas, olhos com brilho e listras, e uma pessoa com cabelo, mãos e poses. Não são modelos com rig profissional.
+- Personagens com esqueleto e malha lisa, sem emendas: joelhos, cotovelos, coluna e cauda dobram como num modelo riggado. A pessoa tem cabeça grande, olhos de ponto, franja recortada, camiseta com barra, calça e tênis. Os gatos têm olhos amendoados com pupila em fenda, focinho e peito brancos, orelhas com parte interna rosa, tufos na bochecha e listras largas. Sombreamento suave em 3 tons, como na referência.
 - Plano-sequência de verdade (o `check_cuts.py` dá 0 cortes), legendas e efeitos sonoros.
-- Render na CPU: cerca de 1,5–3 s por quadro em 720x1280 numa máquina de 4 núcleos, ou seja, 10 s de vídeo em cerca de 8–15 min.
+- Render na CPU: cerca de 6 s por quadro por processo em 720x1280; com 4 processos em paralelo (`--from`/`--to`), 10 s de vídeo saem em cerca de 15 min numa máquina de 4 núcleos.
 
-Para chegar ao acabamento de um estúdio, troque os personagens do kit por modelos riggados (.blend/.glb). O shader e o contorno do kit funcionam em qualquer malha.
+Se quiser outro elenco, os personagens também podem ser trocados por modelos riggados próprios (.blend/.glb); o shader e o contorno do kit funcionam em qualquer malha.
 
 ---
 

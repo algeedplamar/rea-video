@@ -31,10 +31,10 @@ The look is a **3D scene rendered with a toon shader**: a real 3D dollhouse with
 
 ## Characters
 
-- Low-poly with rounded shapes: big round head, dot eyes, a small mouth, simple limbs, slightly chunky. Use the same toon shader and outline as the set.
-- Rig with simple bones. Limbs may bend softly ("rubber hose"); that is part of the style.
-- **Owner**: big round head with a simple haircut, plain T-shirt or sweater, jeans and white socks, dot eyes. Give each channel its own owner by changing hair, shirt and trouser colours (`person(..., shirt=, trousers=, hair=)`); the demo uses auburn hair, a mustard shirt and grey trousers.
-- **Animals**: slim cartoon proportions with markings in 2–3 flat colours (`CAT_COATS` in `toon_kit.py`: tabby, grey, tux, cream, black). Show emotion with the pose: fur puffed into a jagged silhouette (swap in a spiky mesh), ears flat, back arched, tail up.
+- Smooth, rounded one-piece bodies (no visible joints), outlined like the set. Shade characters in 3 soft tones (lit, mid, shadow) rather than one hard step; `toon3()` in `toon_chars.py` does this.
+- Proportions: the owner is about 1.55 m with a head about 1/4.5 of the height. A grown cat reaches the owner's mid-shin (about 0.25 m at the shoulder) with a big round head; kittens are smaller.
+- **Owner** (`C.person`): big round head, small black dot eyes set low and wide, no nose, a tiny mouth that opens to an "o", a hair cap with a jagged fringe down to just above the eyes, T-shirt with sleeve hems, long trousers, white sneakers, mitten hands with a thumb. Give each channel its own owner by changing hair style and colour, shirt, trousers and skin; the demo uses an auburn bob, a mustard shirt and grey trousers.
+- **Cats** (`C.cat`): almond eyes in a coloured iris with a slit pupil and a small highlight, pink nose, white whisker pads and chin, pink ear insides, cheek tufts that break the outline, a white bib on bicolour coats, and a few broad soft stripes on tabbies (painted in the rest pose so they do not slide). Show emotion with the pose: arched back, tail straight up, ears flat, mouth open for a hiss.
 - Use 1–3 characters.
 
 ## Camera language (one continuous camera)

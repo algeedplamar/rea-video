@@ -8,12 +8,13 @@ import time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy  # noqa: E402
 import toon_kit as K  # noqa: E402
+import toon_chars as C  # noqa: E402
 
 sc = K.new_scene()
 K.setup_render(sc)
 K.dollhouse(-2, 2, -2, 2)
 K.wall((-2, 2), (2, 2), 2.4, '#BCCEAD')
-c = K.cat('c', 'tabby', (0, 0, 0))
+c = C.cat('c', 'orange', (0, 0, 0))   # rigged, skinned character
 cam = K.Camera(sc)
 cam.key(0, (2.5, -4.5, 2.2), (0, 0, 0.4))
 out = os.path.join(tempfile.mkdtemp(), 'check.png')

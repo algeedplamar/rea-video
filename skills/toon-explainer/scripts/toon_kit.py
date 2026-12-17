@@ -9,7 +9,7 @@ It gives you:
   - toon(): flat cel material with one hard shadow step; wood(), rings(), stripes(), tiles()
   - box(), ball(), cyl(), disc(), tube(): outlined primitives
   - dollhouse(): slab, tiled ground, floor and cut-away walls with doorways
-  - cat(), person(): simple rigged-by-hierarchy characters with pose helpers
+  - characters are in toon_chars.py (armature rigs with smooth skinned meshes)
   - Camera: a single camera with key(t, loc, target) for one continuous move
   - render_frames(): renders the frame range to PNGs
 Sizes are in metres; z is up; the open front of the dollhouse faces -y.
@@ -66,11 +66,16 @@ def setup_render(scene, width=720, height=1280, samples=3, line_px=2.6):
     ls.collection_negation = 'EXCLUSIVE'
     ls.select_silhouette = ls.select_border = ls.select_crease = True
     ls.select_external_contour = True
+    ls.select_material_boundary = True          # sleeve hems, collars, white bibs
     if ls.linestyle is None:
         ls.linestyle = bpy.data.linestyles.new('ink')
     ls.linestyle.color = INK[:3]
     ls.linestyle.thickness = line_px * width / 720
     ls.linestyle.caps = 'ROUND'
+    if not ls.linestyle.thickness_modifiers:
+        nz = ls.linestyle.thickness_modifiers.new('hand', 'NOISE')   # a slightly hand-inked line
+        nz.amplitude = 0.9 * width / 720
+        nz.period = 60
     scene.render.image_settings.file_format = 'PNG'
     scene.render.image_settings.color_mode = 'RGB'
     return scene
@@ -139,7 +144,7 @@ def _lines(nt, base, line, tex, thresh):
     return ramp.outputs['Color']
 
 
-def wood(base='#DEBF94', grain='#B98F62', seam='#A9825A', plank=0.2, length=1.4, scale=5.0):
+def wood(base='#E2C59C', grain='#BF976A', seam='#A9825A', plank=0.2, length=1.4, scale=8.0):
     """Wood floor: plank seams plus wavy hand-drawn grain lines, flat colours."""
     m, nt = _new('wood')
     coord = nt.nodes.new('ShaderNodeTexCoord')
@@ -147,11 +152,11 @@ def wood(base='#DEBF94', grain='#B98F62', seam='#A9825A', plank=0.2, length=1.4,
     w.wave_type = 'BANDS'
     w.bands_direction = 'X'
     w.inputs['Scale'].default_value = scale
-    w.inputs['Distortion'].default_value = 2.5
+    w.inputs['Distortion'].default_value = 1.8
     w.inputs['Detail'].default_value = 0.0
     w.inputs['Detail Scale'].default_value = 1.5
     nt.links.new(coord.outputs['Object'], w.inputs['Vector'])
-    grain_col = _lines(nt, base, grain, w, 0.035)
+    grain_col = _lines(nt, base, grain, w, 0.022)
     br = nt.nodes.new('ShaderNodeTexBrick')
     br.offset = 0.5
     br.offset_frequency = 1
@@ -373,137 +378,7 @@ def tapered_tube(points, r0, r1, mat, parent=None):
     return ob
 
 
-CAT_COATS = {
-    'tabby': dict(fur='#F08A3C', stripe='#C9611F', white='#FBE3C8', white_paws=False),
-    'grey': dict(fur='#A3A8AE', stripe='#6E747B', white='#F2F2F0', white_paws=True),
-    'tux': dict(fur='#2A2A30', stripe=None, white='#FFFFFF', white_paws=True),
-    'cream': dict(fur='#F3DDBB', stripe='#D9B486', white='#FFFFFF', white_paws=True),
-    'black': dict(fur='#2A2A30', stripe=None, white='#3A3A40', white_paws=False),
-}
-
-
-def cat(name, kind='tabby', loc=(0, 0, 0), heading=0.0, size=1.0):
-    """A slim cartoon cat facing +x (about 0.5 m nose to rump at size 1).
-    kind: a key of CAT_COATS ('tabby', 'grey', 'tux', 'cream', 'black') or a dict with
-    fur, stripe (or None), white, white_paws.
-    Returns parts: root, body, head, tail, legs (4 pivots), mouth."""
-    root = empty(name, loc)
-    root.rotation_euler = (0, 0, heading)
-    root.scale = (size, size, size)
-    coat = CAT_COATS[kind] if isinstance(kind, str) else kind
-    if coat.get('stripe'):
-        fur = stripes(coat['fur'], coat['stripe'], 14.0)
-        head_fur = stripes(coat['fur'], coat['stripe'], 22.0)
-    else:
-        fur = head_fur = toon(coat['fur'], 0.8 if coat['fur'] in ('#2A2A30', '#26262B') else 0.86)
-    white = toon(coat['white'])
-    paw = white if coat.get('white_paws') else fur
-    contact_shadow((0, 0, 0), 0.3, 0.12, root)
-    body = empty(name + '_bodypiv', (0, 0, 0.25), root)
-    ball((0.09, 0, 0.01), 0.1, fur, body, scale=(1.35, 0.8, 0.98))           # chest
-    ball((-0.1, 0, 0.0), 0.1, fur, body, scale=(1.35, 0.85, 0.95))          # hips
-    ball((0.15, 0, -0.035), 0.06, white, body, scale=(1.0, 0.9, 1.0))       # chest bib
-    legs = []
-    for i, (lx, ly) in enumerate(((0.14, 0.045), (0.14, -0.045), (-0.15, 0.05), (-0.15, -0.05))):
-        piv = empty(f'{name}_leg{i}', (lx, ly, 0.22), root)
-        cone((0, 0, -0.1), 0.03, 0.022, 0.2, fur if i >= 2 or kind == 'tabby' else fur, piv)
-        ball((0.015, 0, -0.205), 0.028, paw, piv, scale=(1.45, 1.0, 0.6))
-        legs.append(piv)
-    head = empty(name + '_headpiv', (0.23, 0, 0.39), root)
-    cyl((-0.05, 0, -0.06), 0.05, 0.1, fur, head, rot=(0, 0.6, 0))           # neck
-    ball((0, 0, 0), 0.085, head_fur, head, scale=(1.0, 1.08, 0.92))
-    ball((0.06, 0, -0.03), 0.042, white, head, scale=(0.95, 1.25, 0.72))     # muzzle
-    for side in (1, -1):
-        cone((-0.005, side * 0.048, 0.072), 0.036, 0.004, 0.075, head_fur, head, rot=(side * -0.32, -0.1, 0))
-        cone((0.008, side * 0.046, 0.068), 0.022, 0.003, 0.05, toon('#F3A6A0'), head, rot=(side * -0.32, -0.1, 0), line=False)
-        ball((0.072, side * 0.036, 0.012), 0.016, toon('#1A1210'), head, scale=(0.55, 1.0, 1.35))
-        ball((0.082, side * 0.031, 0.022), 0.0045, toon('#FFFFFF'), head, line=False)
-    ball((0.1, 0, -0.012), 0.011, toon('#F3A6A0'), head, scale=(0.8, 1.2, 0.8))
-    mouth = ball((0.095, 0, -0.05), 0.022, toon('#7A2A2A'), head, scale=(0.5, 1.0, 0.1))
-    tail = empty(name + '_tailpiv', (-0.22, 0, 0.29), root)
-    tapered_tube([(0, 0, 0), (-0.1, 0, 0.0), (-0.17, 0, 0.08), (-0.2, 0, 0.2)], 0.026, 0.016, fur, tail)
-    return dict(root=root, body=body, head=head, tail=tail, legs=legs, mouth=mouth)
-
-
-def cat_walk(c, t0, t1, step=0.16, swing=0.5):
-    """Leg swing keys between t0 and t1."""
-    t, k = t0, 0
-    while t <= t1 + 1e-6:
-        for i, leg in enumerate(c['legs']):
-            sgn = 1 if (i in (0, 3)) == (k % 2 == 0) else -1
-            key_rot(leg, t, (0, sgn * swing * (0 if t >= t1 else 1), 0))
-        t += step
-        k += 1
-
-
-def cat_puff(c, t, amount, hiss=None):
-    """Fur up: bigger arched body, tail up, head pulled back, mouth open when hissing."""
-    s = 1 + 0.3 * amount
-    key_scale(c['body'], t, (s, s * 1.1, s * 1.2))
-    key_loc(c['body'], t, (0, 0, 0.25 + 0.04 * amount))
-    key_rot(c['tail'], t, (0, -0.7 * amount, 0))
-    key_loc(c['head'], t, (0.23 - 0.02 * amount, 0, 0.39 + 0.02 * amount))
-    h = amount if hiss is None else hiss
-    key_scale(c['mouth'], t, (0.5, 1.0, 0.1 + 0.9 * h))
-
-
-def person(name, loc=(0, 0, 0), heading=0.0, shirt='#4FA89A', trousers='#2E3A4F', hair='#3A2A26', skin='#F2C9A5'):
-    """A cartoon owner facing +x: big round head with a bob, T-shirt, jeans, white socks.
-    Returns parts with pivots for pose keys."""
-    root = empty(name, loc)
-    root.rotation_euler = (0, 0, heading)
-    contact_shadow((0, 0, 0), 0.34, 0.26, root)
-    hip = empty(name + '_hip', (0, 0, 0.82), root)
-    legs = []
-    for side in (1, -1):
-        th = empty(f'{name}_thigh{side}', (0, side * 0.1, 0), hip)
-        cone((0, 0, -0.21), 0.088, 0.072, 0.44, toon(trousers), th)
-        kn = empty(f'{name}_knee{side}', (0, 0, -0.42), th)
-        ball((0, 0, 0), 0.072, toon(trousers), kn)
-        cone((0, 0, -0.19), 0.07, 0.056, 0.38, toon(trousers), kn)
-        ball((0.06, 0, -0.39), 0.06, toon('#FFFFFF'), kn, scale=(1.9, 1.05, 0.7))
-        legs.append((th, kn))
-    torso = empty(name + '_torso', (0, 0, 0), hip)
-    ball((0, 0, 0.03), 0.18, toon(trousers), torso, scale=(0.78, 1.08, 0.55))
-    ball((0, 0, 0.32), 0.2, toon(shirt), torso, scale=(0.72, 1.0, 1.55))
-    cyl((0, 0, 0.64), 0.055, 0.12, toon(skin), torso)
-    arms = []
-    for side in (1, -1):
-        sh = empty(f'{name}_shoulder{side}', (0, side * 0.2, 0.52), torso)
-        ball((0, side * 0.01, -0.04), 0.075, toon(shirt), sh, scale=(1.0, 1.0, 1.25))
-        cone((0, 0, -0.15), 0.045, 0.04, 0.24, toon(skin), sh)
-        el = empty(f'{name}_elbow{side}', (0, 0, -0.27), sh)
-        cone((0, 0, -0.12), 0.04, 0.034, 0.24, toon(skin), el)
-        ball((0.01, 0, -0.26), 0.045, toon(skin), el, scale=(1.0, 0.8, 1.15))
-        arms.append((sh, el))
-    head = empty(name + '_head', (0.0, 0, 0.84), torso)
-    ball((0, 0, 0), 0.2, toon(skin), head, scale=(0.95, 0.95, 1.0))
-    for side in (1, -1):
-        ball((0.0, side * 0.19, -0.02), 0.04, toon(skin), head, scale=(0.6, 0.6, 1.0))
-        ball((-0.02, side * 0.165, -0.05), 0.1, toon(hair), head, scale=(0.95, 0.5, 1.25))   # bob sides
-        ball((0.183, side * 0.066, 0.0), 0.018, toon('#1A1210'), head, scale=(0.5, 1.0, 1.4))
-    ball((-0.03, 0, 0.05), 0.212, toon(hair), head, scale=(0.98, 1.02, 0.9))                  # crown
-    ball((-0.11, 0, -0.06), 0.16, toon(hair), head, scale=(0.75, 1.05, 1.0))                  # back of the bob
-    ball((0.12, 0.04, 0.1), 0.12, toon(hair), head, scale=(0.55, 1.25, 0.42))                 # fringe
-    mouth = ball((0.19, 0, -0.09), 0.02, toon('#7A3A30'), head, scale=(0.5, 1.0, 0.55))
-    return dict(root=root, hip=hip, legs=legs, torso=torso, arms=arms, head=head, mouth=mouth)
-
-
-def pose(p, t, hip_z=0.82, lean=0.0, thighs=(0, 0), knees=(0, 0), arms=((0, 0), (0, 0)), head_tilt=0.0):
-    """Key a pose. Angles in radians about the local y axis (+ = forward)."""
-    key_loc(p['hip'], t, (0, 0, hip_z))
-    key_rot(p['torso'], t, (0, lean, 0))
-    for (th, kn), a, k in zip(p['legs'], thighs, knees):
-        key_rot(th, t, (0, -a, 0))
-        key_rot(kn, t, (0, k, 0))
-    for (sh, el), (a, e) in zip(p['arms'], arms):
-        key_rot(sh, t, (0, -a, 0))
-        key_rot(el, t, (0, -e, 0))
-    key_rot(p['head'], t, (0, head_tilt, 0))
-
-
-KNEEL = dict(hip_z=0.46, lean=0.45, thighs=(1.45, 0.2), knees=(1.5, 1.75), head_tilt=0.15)
-STAND = dict(hip_z=0.82, lean=0.0, thighs=(0, 0), knees=(0, 0))
+# Characters (cats, people) live in toon_chars.py: rigged, skinned, one-piece meshes.
 
 
 # ---------------------------------------------------------------- props

@@ -45,7 +45,7 @@ It must end with `toon test frame OK`. If it fails, stop and fix it; don't conti
 - No display or GPU is needed. Rendering uses Cycles on the CPU with only emission shading and Freestyle outlines. EEVEE and Workbench need an OpenGL/EGL context, so headless servers can't use them.
 - Builds run as plain Python: `~/.toon-blender/bin/python build.py` (or `blender -b --python build.py`).
 - When download.blender.org is blocked, the `bpy` wheel from PyPI is the official Blender build.
-- Speed: the 10 s example (270 frames at 720x1280) took about 13 minutes of CPU time on 4 cores. Render stills of the key beats first, look at them, and only then render the full sequence.
+- Speed: the 10 s example (270 frames at 720x1280) renders at about 6 s per frame per process; split it across 4 processes with `--from`/`--to` and it takes about 15 minutes on 4 cores. Render stills of the key beats first, look at them, and only then render the full sequence.
 
 ## Workflow
 
@@ -72,11 +72,14 @@ Plan the room order so each move is short and physical. A beat in another room n
 ### 4. Build the scene in Blender (`toon_kit.py`, `style-bible.md`)
 
 Copy `scripts/example_build.py` to `build.py` and change it. It imports `toon_kit`, which already has the look:
-- `setup_render()`: CPU Cycles with emission-only cel shading (one hard shadow step), Freestyle ink outlines, Standard colour.
+- `setup_render()`: CPU Cycles with emission-only cel shading (hard step on the set, soft 3 tones on characters), Freestyle ink outlines with a slight hand-drawn wobble that also trace material edges, Standard colour.
 - `toon()`, `wood()`, `rings()`, `stripes()`, `tiles()`: materials in the palette, including the hand-drawn wavy wood grain and rug rings.
 - `dollhouse()` and `wall(a, b, h, colour, doors=[...])`: slab, tiled ground, floor and cut-away walls with doorways the camera can fly through. Keep interior walls short of the open front so they don't block the camera.
 - `box()`, `ball()`, `cyl()`, `disc()`, `tube()`: outlined primitives for furniture and props; `contact_shadow()` for the soft blob under each object.
-- `cat()` with `cat_walk()` and `cat_puff()`, and `person()` with `pose()`, `KNEEL` and `STAND`: simple hierarchy-rigged characters.
+- Characters come from `toon_chars.py` (`import toon_chars as C`). Each is an armature rig with smooth one-piece skinned meshes, so knees, elbows, spines and tails bend without seams, and clothing or coat colours are material regions that Freestyle outlines (sleeve hems, collars, white bibs):
+  - `C.person(name, loc, heading, shirt=, trousers=, hair=, skin=, hair_style='short'|'bob'|'long', sleeves='short'|'long')`: big round head, dot eyes, a zig-zag fringe, T-shirt, trousers and sneakers. Pose it with `C.pose(p, t, ...)` and the presets `C.STAND`, `C.KNEEL`, `C.CROUCH`; walk with `C.person_walk()`; talk with `C.mouth(p, t, open_)`. Move it with `K.key_loc(p['rig'], t, loc)`.
+  - `C.cat(name, coat, loc, heading, size)`: coats `orange`, `tux`, `grey`, `cream`, `black`, `calico` (`C.CAT_COATS`), with almond eyes and slit pupils, a pink nose, white muzzle and bib, ear insides and cheek tufts. Animate with `C.cat_walk()`, `C.cat_puff()` (arched back, ears flat, hiss), `C.cat_sit()` and `C.cat_pose()`. A grown cat is size 1.0–1.1; a kitten is about 0.85.
+  - Angle convention: a positive pose angle swings a limb's tip forward; for a cat's spine and tail it lifts the tip.
 - `Camera.key(t, loc, target)`: one camera with a look-at target, keyed per beat.
 
 Design your own rooms for a new topic. Render **one still per beat** (`build.py --frames 1.0 3.5 …`), look at them against the style bible, and fix framing and blocking before rendering the sequence.
