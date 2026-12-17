@@ -1,5 +1,5 @@
 """Example build: a 10 s one-take toon short (new cat let loose -> hiss -> rewind -> own room -> door shut).
-Usage:  python3 example_build.py [--out DIR] [--frames 1.0 3.5 ...] [--from T] [--to T]
+Usage:  python3 example_build.py [--out DIR] [--frames 1.0 3.5 ...] [--from T] [--to T] [--check]
 (Split --from/--to across several processes to use every CPU core.)
 Renders PNG frames to DIR/frames (default ./toon_out). See SKILL.md for the edit.
 
@@ -92,44 +92,40 @@ woman = C.person('owner', (-1.75, 0.05, 0), heading=math.pi, shirt='#E9A93A', tr
 def cat_state(c, t, loc, heading, puff=0.0):
     K.key_loc(c['rig'], t, loc); K.key_rot(c['rig'], t, (0, 0, heading)); C.cat_puff(c, t, puff)
 
-# B1 0-2.4: owner kneels by the carrier and opens it; tabby walks over
+# B1 0-2.4: owner kneels by the carrier and opens it; the resident cat walks over
 C.pose(woman, 0, **C.KNEEL, arms=((0.4, 0.3), (0.2, 0.2)))
 C.pose(woman, 1.0, **C.KNEEL, arms=((1.2, 0.2), (0.3, 0.3)))
 C.pose(woman, 1.6, **C.KNEEL, arms=((1.0, 0.1), (0.3, 0.3)))
-K.key_rot(cdoor, 0, (0, 0, 0)); K.key_rot(cdoor, 1.2, (0, 0, 0)); K.key_rot(cdoor, 1.7, (0, 0, -1.9))
+K.key_rot(cdoor, 0, (0, 0, 0)); K.key_rot(cdoor, 1.2, (0, 0, 0)); K.key_rot(cdoor, 1.7, (0, 0, 1.9))     # swings back along the carrier's side
 cat_state(tab, 0, (0.2, -1.9, 0), math.radians(150))
-cat_state(tab, 2.2, (-0.95, -0.95, 0), math.radians(160))
-C.cat_walk(tab, 0, 2.2)
+C.walk(tab, 0, 2.2, goal=(-0.95, -0.95), end_heading=math.radians(165), others=[woman])   # IK feet, no sliding
+C.cat_puff(tab, 2.4, 0.0)
 cat_state(kit, 0, (-2.65, 0.2, 0), 0.0)
-cat_state(kit, 2.4, (-2.6, 0.2, 0), 0.0)
-cat_state(tab, 2.4, (-1.0, -0.95, 0), math.radians(165))
+cat_state(kit, 2.4, (-2.65, 0.2, 0), 0.0)
 # B2 2.4-4.4: kitten steps out, both puff and hiss
-cat_state(kit, 3.0, (-2.0, -0.4, 0), math.radians(-25))
-C.cat_walk(kit, 2.4, 3.0)
+C.walk(kit, 2.4, 3.0, goal=(-2.0, -0.4), end_heading=math.radians(-25), others=[woman])
 for c in (kit, tab):
     C.cat_puff(c, 3.0, 0.0); C.cat_puff(c, 3.25, 1.0); C.cat_puff(c, 3.4, 1.0, 0.6); C.cat_puff(c, 3.55, 1.0, 1.0)
     C.cat_puff(c, 3.75, 1.0, 0.7); C.cat_puff(c, 4.3667, 1.0, 0.9)
 C.pose(woman, 3.2, **C.KNEEL, arms=((0.9, 0.1), (0.3, 0.3)))
 C.pose(woman, 3.6, **dict(C.KNEEL, lean=0.1, head_tilt=-0.2), arms=((0.6, 1.2), (0.6, 1.2)))
 C.pose(woman, 4.3667, **dict(C.KNEEL, lean=0.1, head_tilt=-0.2), arms=((0.6, 1.2), (0.6, 1.2)))
+K.key_loc(kit['rig'], 4.3667, (-2.0, -0.4, 0)); K.key_rot(kit['rig'], 4.3667, (0, 0, math.radians(-25)))  # hold
 # reset at 4.4 to the 2.4 state (the edit rewinds to here)
-cat_state(kit, 4.4, (-2.6, 0.2, 0), 0.0)
-cat_state(tab, 4.4, (-1.0, -0.95, 0), math.radians(165))
-cat_state(tab, 6.0, (-2.3, 1.4, 0), math.radians(110))
-C.cat_walk(tab, 4.6, 6.0)
+cat_state(kit, 4.4, (-2.65, 0.2, 0), 0.0)
+cat_state(tab, 4.4, (-0.95, -0.95, 0), math.radians(165))
+C.walk(tab, 4.6, 6.0, goal=(-2.3, 1.4), end_heading=math.radians(110), others=[woman])
 C.pose(woman, 4.4, **C.KNEEL, arms=((1.0, 0.1), (0.3, 0.3)))
-# owner gets up and goes to the room door while the camera is in the bedroom
+# owner gets up and walks to the room door while the camera is in the bedroom
 C.pose(woman, 4.9, **C.STAND)
-C.person_walk(woman, 5.0, 6.2)
-K.key_loc(woman['rig'], 4.4, (-1.75, 0.05, 0)); K.key_loc(woman['rig'], 6.2, (-0.6, -0.95, 0))
-K.key_rot(woman['rig'], 4.4, (0, 0, math.pi)); K.key_rot(woman['rig'], 5.0, (0, 0, math.radians(-30))); K.key_rot(woman['rig'], 6.4, (0, 0, math.radians(40)))
+K.key_loc(woman['rig'], 4.4, (-1.75, 0.05, 0)); K.key_rot(woman['rig'], 4.4, (0, 0, math.pi))
+C.walk(woman, 5.0, 6.4, goal=(-0.6, -0.95), end_heading=math.radians(40))
 C.pose(woman, 6.6, **C.STAND)
 C.pose(woman, 7.1, **C.STAND, arms=((1.3, 0.1), (0.1, 0.1)))
 C.pose(woman, 7.7, **C.STAND, arms=((0.7, 0.2), (0.1, 0.1)))
 # kitten in its own room
 cat_state(kit2, 4.4, (1.6, 0.6, 0), math.radians(-120))
-cat_state(kit2, 5.6, (1.45, 1.35, 0), math.radians(-80))
-C.cat_walk(kit2, 4.6, 5.6)
+C.walk(kit2, 4.6, 5.6, goal=(1.45, 1.35), end_heading=math.radians(-80))
 
 # ---------------- one camera
 cam = K.Camera(sc, lens=28)
@@ -146,7 +142,10 @@ cam.key(7.05, (-2.0, -0.8, 1.5), (0.4, 0.25, 0.95))
 cam.key(9.0, (-2.9, -1.3, 1.6), (0.3, 0.2, 1.0))
 
 if __name__ == '__main__':
-    if '--frames' in sys.argv:
+    if '--check' in sys.argv:                        # collisions of characters and camera, no render
+        C.collision_report([tab, kit, kit2, woman], 0, 9.0, camera=cam.ob, allow=[('kit', 0, 2.7), ('kit', 4.4, 9.0)])  # in the carrier
+        C.foot_slip_report([tab, kit, kit2, woman], 0, 9.0)
+    elif '--frames' in sys.argv:
         for t in [float(x) for x in sys.argv[sys.argv.index('--frames') + 1:]]:
             sc.frame_set(round(t * K.FPS) + 1)
             sc.render.filepath = os.path.join(OUT, f'still_{t:.2f}.png')

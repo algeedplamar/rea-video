@@ -14,7 +14,7 @@ Skill para agentes de IA (Claude Code, Codex e outros que leem `SKILL.md`). Ela 
 | `SKILL.md` | O fluxo completo que o agente segue: roteiro, voz, mapa de batidas de câmera, cena no Blender, animação, render, legendas, som, montagem e checagens |
 | `references/` | Especificação medida do formato, fórmula de roteiro, style bible (paleta, shader toon, linguagem de câmera), prompts para arte conceitual e um exemplo de 60 s |
 | `scripts/toon_kit.py` | Kit Blender pronto: material cel, contorno Freestyle com traço de mão, piso com veio ondulado, tapetes, paredes com portas, móveis e objetos, câmera única |
-| `scripts/toon_chars.py` | Personagens com esqueleto (rig) e malha lisa de uma peça: pessoa (3 cabelos, roupa configurável, poses, andar, boca) e gatos (6 pelagens, andar, eriçar e chiar, sentar) |
+| `scripts/toon_chars.py` | Personagens com esqueleto (rig) e malha lisa de uma peça: pessoa (3 cabelos, roupa configurável, poses, boca) e gatos (6 pelagens, eriçar e chiar, sentar). Andar com pés presos ao chão (IK), rota automática desviando de móveis e relatório de colisões |
 | `scripts/example_build.py` | Uma cena completa de 10 s em plano-sequência, para copiar e adaptar |
 | `scripts/setup_blender.sh`, `check_blender.py` | Instala o Blender (obrigatório) e prova que ele renderiza o visual toon |
 | `scripts/captions.py` | Gera as legendas (ASS) no estilo medido |

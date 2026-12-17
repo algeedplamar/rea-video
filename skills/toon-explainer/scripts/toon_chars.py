@@ -10,7 +10,7 @@ line where the material changes (sleeve hems, collars, white bibs), like the ref
     C.pose(owner, 0.0, **C.STAND)
     C.pose(owner, 1.0, **C.KNEEL, arms=((1.0, 0.3), (0.3, 0.2)))
     cat = C.cat('mia', 'tux', (1, 0, 0), heading=math.pi)
-    C.cat_walk(cat, 0, 2)
+    C.walk(cat, 0, 2, goal=(2.5, 1.0))         # IK feet, routed around furniture
 
 Angle convention for every pose key: positive rotates a limb's tip forward (+x of the
 character); for horizontal bones (cat spine and tail) positive lifts the tip up.
@@ -152,6 +152,33 @@ def key_bone(rig, bone, t, rot=None, loc=None, scale=None):
     if scale is not None:
         pb.scale = (scale,) * 3 if isinstance(scale, (int, float)) else scale
         pb.keyframe_insert('scale', frame=f)
+
+
+def _leg_ik(rig, chains, flat=()):
+    """IK on each (end_bone, pole_offset) chain of 2 bones, with a world-space target empty.
+    The influence starts at 0 (FK poses rule); walk() keys it to 1 while walking.
+    flat: bones (feet) that copy the target's rotation so they stay level on the floor."""
+    legs = []
+    for end, pole_off, foot in chains:
+        pb = rig.pose.bones[end]
+        tail = rig.data.bones[end].tail_local
+        tgt = K.empty(f'{rig.name}_{end}_ik')
+        tgt.location = rig.matrix_world @ tail
+        pole = K.empty(f'{rig.name}_{end}_pole', Vector(tail) + Vector(pole_off), rig)
+        con = pb.constraints.new('IK')
+        con.target, con.pole_target = tgt, pole
+        con.chain_count = 2
+        con.pole_angle = math.pi / 2
+        con.influence = 0.0
+        cons = [con]
+        if foot:
+            cr = rig.pose.bones[foot].constraints.new('COPY_ROTATION')
+            cr.target = tgt
+            cr.influence = 0.0
+            cons.append(cr)
+        legs.append(dict(bone=end, target=tgt, rest=Vector(tail), cons=cons,
+                         foot_rest=rig.data.bones[foot].matrix_local.to_3x3() if foot else None))
+    return legs
 
 
 # ---------------------------------------------------------------- lofted, skinned meshes
@@ -334,7 +361,7 @@ def person(name, loc=(0, 0, 0), heading=0.0, shirt='#5BA89A', trousers='#2E3448'
     """A cartoon owner facing +x: big round head, dot eyes, zig-zag fringe, T-shirt,
     long trousers, sneakers. About 1.55 m tall at height=1.
     hair_style: 'short' (mop with jagged fringe), 'bob' or 'long'. sleeves: 'short' or 'long'.
-    Returns a dict for pose()/person_walk(): rig, mouth, eyes, ..."""
+    Returns a dict for pose()/walk(): rig, mouth, eyes, legs, ..."""
     Y, SH = 0.078, 0.165
     fwd, up = (1, 0, 0), (0, 0, 1)
     bones = [
@@ -346,15 +373,18 @@ def person(name, loc=(0, 0, 0), heading=0.0, shirt='#5BA89A', trousers='#2E3448'
     ]
     for s, sd in (('L', 1), ('R', -1)):
         bones += [
-            (f'thigh.{s}', (0, sd * Y, 0.78), (0, sd * Y, 0.43), 'hips', fwd),
-            (f'shin.{s}', (0, sd * Y, 0.43), (0, sd * Y, 0.075), f'thigh.{s}', fwd),
+            (f'thigh.{s}', (0, sd * Y, 0.78), (0.015, sd * Y, 0.43), 'hips', fwd),        # knees a touch forward so IK
+            (f'shin.{s}', (0.015, sd * Y, 0.43), (0, sd * Y, 0.075), f'thigh.{s}', fwd),  # knows the bend
             (f'foot.{s}', (0, sd * Y, 0.075), (0.11, sd * Y, 0.03), f'shin.{s}', up),
             (f'upper_arm.{s}', (0, sd * SH, 1.17), (0, sd * 0.185, 0.93), 'chest', fwd),
             (f'forearm.{s}', (0, sd * 0.185, 0.93), (0, sd * 0.195, 0.72), f'upper_arm.{s}', fwd),
             (f'hand.{s}', (0, sd * 0.195, 0.72), (0, sd * 0.197, 0.63), f'forearm.{s}', fwd),
         ]
     rig = _rig(name, bones, loc, heading, height)
+    rig['toon_char'] = 'person'
     K.contact_shadow((0, 0, 0), 0.3, 0.22, rig)
+    bpy.context.view_layer.update()
+    legs = _leg_ik(rig, [('shin.L', (0.6, 0, 0.38), 'foot.L'), ('shin.R', (0.6, 0, 0.38), 'foot.R')])
     SHIRT, TROU, SKIN = 0, 1, 2
     mats = [shirt, trousers, skin]
     loft(name + '_torso', rig, [
@@ -433,7 +463,7 @@ def person(name, loc=(0, 0, 0), heading=0.0, shirt='#5BA89A', trousers='#2E3448'
         _ball((C0.x - 0.09, 0, C0.z - drop * 0.4), 0.15, hair_m, hd, scale=(0.75, 1.15, 0.7 + drop * 1.6))
     else:
         _ball((C0.x - 0.07, 0, C0.z - 0.02), HR * 0.97, hair_m, hd, scale=(0.9, 1.04, 0.92))     # back
-    return dict(rig=rig, mouth=mouth, eyes=eyes, head=hd, kind='person')
+    return dict(rig=rig, mouth=mouth, eyes=eyes, head=hd, kind='person', legs=legs)
 
 
 def pose(p, t, hip_z=0.78, lean=0.0, thighs=(0, 0), knees=(0, 0), arms=((0, 0), (0, 0)), head_tilt=0.0,
@@ -469,21 +499,6 @@ CROUCH = dict(hip_z=0.42, lean=0.6, thighs=(1.6, 1.6), knees=(2.2, 2.2), head_ti
 STAND = dict(hip_z=0.78, lean=0.0, thighs=(0, 0), knees=(0, 0))
 
 
-def person_walk(p, t0, t1, step=0.42, stride=0.42, arm_swing=0.35, carry=None):
-    """Leg and arm swing between t0 and t1 (move the rig itself with K.key_loc).
-    carry: ((upper, elbow), (upper, elbow)) to hold the arms still (carrying a box)."""
-    t, k = t0, 0
-    while t <= t1 + 1e-6:
-        sgn = 1 if k % 2 == 0 else -1
-        last = t >= t1 - 1e-6
-        a = 0 if last else stride
-        arms = carry or ((-sgn * arm_swing * (not last), 0.15), (sgn * arm_swing * (not last), 0.15))
-        pose(p, t, hip_z=0.77 if not last else 0.78, thighs=(sgn * a, -sgn * a),
-             knees=(0.35 * (sgn < 0) * (not last), 0.35 * (sgn > 0) * (not last)), arms=arms)
-        t += step / 2
-        k += 1
-
-
 # ---------------------------------------------------------------- cat
 CAT_COATS = {
     'orange': dict(fur='#F0913A', stripe='#D06A22', white='#FCE6CF', muzzle=True, chest=True, paws=False,
@@ -506,7 +521,7 @@ def cat(name, kind='orange', loc=(0, 0, 0), heading=0.0, size=1.0):
     """A cartoon cat facing +x, about 0.48 m nose to rump and 0.24 m at the shoulder at size 1.
     One skinned body (spine, legs, tail) plus a head with almond eyes, slit pupils, pink nose,
     white muzzle, ear insides and cheek tufts. kind: a CAT_COATS key or a dict like them.
-    Returns a dict for cat_walk()/cat_puff()/cat_sit(): rig, mouth, ears, eyes."""
+    Returns a dict for walk()/cat_puff()/cat_sit(): rig, mouth, ears, eyes, legs."""
     coat = dict(CAT_COATS[kind]) if isinstance(kind, str) else kind
     up, fwd = (0, 0, 1), (1, 0, 0)
     bones = [
@@ -521,15 +536,19 @@ def cat(name, kind='orange', loc=(0, 0, 0), heading=0.0, size=1.0):
     for s, sd in (('L', 1), ('R', -1)):
         y = sd * 0.046
         bones += [
-            (f'arm.{s}', (0.085, y, 0.19), (0.09, y, 0.1), 'chest', fwd),
-            (f'fore.{s}', (0.09, y, 0.1), (0.092, y, 0.022), f'arm.{s}', fwd),
+            (f'arm.{s}', (0.085, y, 0.19), (0.078, y, 0.1), 'chest', fwd),
+            (f'fore.{s}', (0.078, y, 0.1), (0.092, y, 0.022), f'arm.{s}', fwd),
             (f'fpaw.{s}', (0.092, y, 0.022), (0.125, y, 0.016), f'fore.{s}', up),
             (f'thigh.{s}', (-0.1, y * 1.05, 0.18), (-0.07, y * 1.05, 0.1), 'hips', fwd),
             (f'shank.{s}', (-0.07, y * 1.05, 0.1), (-0.115, y * 1.05, 0.03), f'thigh.{s}', fwd),
             (f'hpaw.{s}', (-0.115, y * 1.05, 0.03), (-0.085, y * 1.05, 0.016), f'shank.{s}', up),
         ]
     rig = _rig(name, bones, loc, heading, size)
+    rig['toon_char'] = 'cat'
     K.contact_shadow((-0.02, 0, 0), 0.24, 0.1, rig)
+    bpy.context.view_layer.update()
+    legs = _leg_ik(rig, [('fore.L', (-0.25, 0, 0.05), None), ('fore.R', (-0.25, 0, 0.05), None),
+                         ('shank.L', (0.25, 0, 0.05), None), ('shank.R', (0.25, 0, 0.05), None)])
     fur = fur_stripes(coat['fur'], coat['stripe'], 0.9, 0.2) if coat.get('stripe') else \
         toon3(coat['fur'], 0.72 if _dark(coat['fur']) else 0.84, 0.86 if _dark(coat['fur']) else 0.93)
     white = toon3(coat['white'], 0.86)
@@ -616,7 +635,7 @@ def cat(name, kind='orange', loc=(0, 0, 0), heading=0.0, size=1.0):
         ep.rotation_euler = (sd * -0.38, -0.12, 0)
         ears.append(ep)
     mouth_ = _ball((hc.x + 0.06, 0, hc.z - 0.05), 0.015, '#5A2226', hd, scale=(0.5, 1.0, 0.1), line=False)
-    return dict(rig=rig, mouth=mouth_, ears=ears, eyes=eyes, head=hd, kind='cat')
+    return dict(rig=rig, mouth=mouth_, ears=ears, eyes=eyes, head=hd, kind='cat', legs=legs)
 
 
 def _dark(hexc):
@@ -645,17 +664,6 @@ def cat_pose(c, t, arch=0.0, tail=0.0, head=0.0, legs=(0, 0, 0, 0), crouch=0.0):
             key_bone(rig, f'hpaw.{s}', t, rot=(0.1 * crouch, 0, 0))
 
 
-def cat_walk(c, t0, t1, step=0.16, swing=0.45, tail=0.6):
-    """Diagonal-pair leg swing between t0 and t1 (move the rig with K.key_loc)."""
-    t, k = t0, 0
-    while t <= t1 + 1e-6:
-        last = t >= t1 - 1e-6
-        s = (1 if k % 2 == 0 else -1) * swing * (not last)
-        cat_pose(c, t, tail=tail, legs=(s, -s, -s, s), head=0.05 * math.sin(k))
-        t += step
-        k += 1
-
-
 def cat_puff(c, t, amount, hiss=None):
     """Fur up: arched back, puffed body, tail straight up, ears flat, mouth open (hiss)."""
     rig = c['rig']
@@ -682,3 +690,427 @@ def cat_sit(c, t):
         key_bone(rig, f'shank.{s}', t, rot=(-1.2, 0, 0))
     key_bone(rig, 'tail1', t, rot=(-0.4, 0, 0.6))
     key_bone(rig, 'tail2', t, rot=(-0.2, 0, 0.8))
+
+
+# ---------------------------------------------------------------- obstacles, paths, walking
+def _char_root(ob):
+    while ob is not None:
+        if ob.get('toon_char'):
+            return ob
+        ob = ob.parent
+    return None
+
+
+def floor_obstacles(min_h=0.04, max_z=0.6, skip=()):
+    """Footprints (x0, y0, x1, y1) of everything outlined that stands on the floor:
+    walls, furniture, bowls, boxes. Characters, rugs and the floor itself are skipped.
+    Evaluated at the current frame (doors where they are now)."""
+    bpy.context.view_layer.update()
+    obs = []
+    for ob in bpy.data.collections['ink'].all_objects:
+        if ob.type not in ('MESH', 'CURVE') or _char_root(ob) is not None or ob.name in skip:
+            continue
+        pts = [ob.matrix_world @ Vector(c) for c in ob.bound_box]
+        z0, z1 = min(p.z for p in pts), max(p.z for p in pts)
+        if z1 < min_h or z0 > max_z or z1 - z0 < 0.02:
+            continue
+        obs.append((min(p.x for p in pts), min(p.y for p in pts), max(p.x for p in pts), max(p.y for p in pts)))
+    return obs
+
+
+def plan_path(start, goal, radius=0.15, obstacles=None, cell=0.05, margin=0.03):
+    """Shortest walkable path from start to goal (x, y) around floor obstacles, kept
+    `radius` + margin away from them, smoothed. Obstacles that contain the start or the
+    goal (a cat leaving its carrier) are ignored. Returns a list of (x, y)."""
+    import heapq
+    obs = floor_obstacles() if obstacles is None else obstacles
+    sx, sy = start
+    gx, gy = goal
+    obs = [o for o in obs if not (o[0] <= sx <= o[2] and o[1] <= sy <= o[3])
+           and not (o[0] <= gx <= o[2] and o[1] <= gy <= o[3])]
+    r = radius + margin
+    x0 = min([sx, gx] + [o[0] for o in obs]) - 1
+    y0 = min([sy, gy] + [o[1] for o in obs]) - 1
+    x1 = max([sx, gx] + [o[2] for o in obs]) + 1
+    y1 = max([sy, gy] + [o[3] for o in obs]) + 1
+    nx, ny = int((x1 - x0) / cell) + 1, int((y1 - y0) / cell) + 1
+    blocked = bytearray(nx * ny)
+    for a, b, c, d in obs:
+        for i in range(max(0, int((a - r - x0) / cell)), min(nx, int((c + r - x0) / cell) + 2)):
+            for j in range(max(0, int((b - r - y0) / cell)), min(ny, int((d + r - y0) / cell) + 2)):
+                px, py = x0 + i * cell, y0 + j * cell
+                dx = max(a - px, 0, px - c)
+                dy = max(b - py, 0, py - d)
+                if dx * dx + dy * dy < r * r:
+                    blocked[i * ny + j] = 1
+
+    def free(px, py):
+        i, j = int(round((px - x0) / cell)), int(round((py - y0) / cell))
+        return 0 <= i < nx and 0 <= j < ny and not blocked[i * ny + j]
+
+    def sight(p, q):
+        n = max(2, int(math.dist(p, q) / (cell * 0.5)))
+        return all(free(p[0] + (q[0] - p[0]) * k / n, p[1] + (q[1] - p[1]) * k / n) for k in range(n + 1))
+
+    if sight((sx, sy), (gx, gy)):
+        return [(sx, sy), (gx, gy)]
+    S = (int(round((sx - x0) / cell)), int(round((sy - y0) / cell)))
+    G = (int(round((gx - x0) / cell)), int(round((gy - y0) / cell)))
+    for (ci, cj) in (S, G):
+        for di in range(-2, 3):
+            for dj in range(-2, 3):
+                if 0 <= ci + di < nx and 0 <= cj + dj < ny:
+                    blocked[(ci + di) * ny + cj + dj] = 0
+    openq, came, cost = [(0, S)], {S: None}, {S: 0.0}
+    while openq:
+        _, cur = heapq.heappop(openq)
+        if cur == G:
+            break
+        for di, dj in ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1)):
+            nb = (cur[0] + di, cur[1] + dj)
+            if not (0 <= nb[0] < nx and 0 <= nb[1] < ny) or blocked[nb[0] * ny + nb[1]]:
+                continue
+            nc = cost[cur] + math.hypot(di, dj)
+            if nc < cost.get(nb, 1e9):
+                cost[nb] = nc
+                came[nb] = cur
+                heapq.heappush(openq, (nc + math.hypot(G[0] - nb[0], G[1] - nb[1]), nb))
+    if G not in came:
+        print(f'plan_path: no free path from {start} to {goal}; walking straight (check the layout)')
+        return [(sx, sy), (gx, gy)]
+    cells, c = [], G
+    while c is not None:
+        cells.append((x0 + c[0] * cell, y0 + c[1] * cell))
+        c = came[c]
+    pts = [(sx, sy)] + cells[::-1][1:-1] + [(gx, gy)]
+    out, i = [pts[0]], 0                                  # string-pulling
+    while i < len(pts) - 1:
+        j = len(pts) - 1
+        while j > i + 1 and not sight(pts[i], pts[j]):
+            j -= 1
+        out.append(pts[j])
+        i = j
+    return out
+
+
+def _resample(path, step=0.02):
+    """Rounded corners (Chaikin) and points every `step` metres with their distance."""
+    pts = [Vector((p[0], p[1], 0)) for p in path]
+    for _ in range(3):
+        if len(pts) < 3:
+            break
+        new = [pts[0]]
+        for a, b in zip(pts[:-1], pts[1:]):
+            new += [a.lerp(b, 0.25), a.lerp(b, 0.75)]
+        new.append(pts[-1])
+        pts = new
+    dist = [0.0]
+    for a, b in zip(pts[:-1], pts[1:]):
+        dist.append(dist[-1] + (b - a).length)
+    return pts, dist
+
+
+def _at(pts, dist, d):
+    d = min(max(d, 0.0), dist[-1])
+    for k in range(1, len(dist)):
+        if dist[k] >= d:
+            seg = dist[k] - dist[k - 1] or 1.0
+            return pts[k - 1].lerp(pts[k], (d - dist[k - 1]) / seg)
+    return pts[-1].copy()
+
+
+def _heading_at(pts, dist, d, ahead=0.08):
+    a, b = _at(pts, dist, d - ahead), _at(pts, dist, d + ahead)
+    v = b - a
+    return math.atan2(v.y, v.x) if v.length > 1e-5 else None
+
+
+GAITS = {
+    # phase offsets per leg, fraction of the cycle a foot is on the floor, lift height (m)
+    'person': dict(offsets=(0.0, 0.5), stance=0.62, lift=0.07, stride=0.8, drop=0.055, reach=0.19),
+    'cat': dict(offsets=(0.25, 0.75, 0.0, 0.5), stance=0.65, lift=0.025, stride=0.24, drop=0.038, reach=0.07),
+}
+
+
+def walk(c, t0, t1, goal=None, path=None, avoid=True, end_heading=None, radius=None, others=()):
+    """Walk character c from where it is at t0 to `goal` (x, y), arriving at t1.
+    Feet are planted on the floor with IK while the body moves (no sliding): each foot
+    stays fixed in the world while it carries weight and steps to its next spot while
+    the others hold. The stride follows the speed. With avoid=True the route goes around
+    furniture, walls and doors (plan_path) and around the characters in `others` (where
+    they stand at t0 and t1). Keys the rig's location and heading itself:
+    do not key them inside [t0, t1]. Returns the path used."""
+    rig = c['rig']
+    sc = bpy.context.scene
+    f0, f1 = round(t0 * FPS) + 1, round(t1 * FPS) + 1
+    sc.frame_set(f0)
+    start = (rig.location.x, rig.location.y)
+    h0 = rig.rotation_euler.z
+    size = rig.scale.x
+    if path is None:
+        r = radius or (0.2 if c['kind'] == 'person' else 0.13) * size
+        obs = None
+        if avoid and others:
+            obs = floor_obstacles()
+            for o in others:
+                for tt in (t0, t1):
+                    sc.frame_set(round(tt * FPS) + 1)
+                    q = o['rig'].location
+                    orad = (0.18 if o['kind'] == 'person' else 0.1) * o['rig'].scale.x
+                    obs.append((q.x - orad, q.y - orad, q.x + orad, q.y + orad))
+            sc.frame_set(f0)
+        path = plan_path(start, goal, r, obs) if avoid else [start, goal]
+    else:
+        path = [start] + list(path)
+    pts, dist = _resample(path)
+    L = dist[-1]
+    gait = dict(GAITS[c['kind']])
+    T = max(t1 - t0, 0.2)
+    acc = min(0.35, T / 3)
+    vmax = L / (T - acc) if T > acc else L / T
+
+    def s_of(t):                                        # distance along the path, eased start/stop
+        t = min(max(t - t0, 0.0), T)
+        if t < acc:
+            return 0.5 * vmax / acc * t * t
+        if t > T - acc:
+            u = T - t
+            return L - 0.5 * vmax / acc * u * u
+        return 0.5 * vmax * acc + vmax * (t - acc)
+
+    vref = (1.0 if c['kind'] == 'person' else 0.5) * size
+    fast = min(1.0, max(0.0, vmax / vref - 1.0))               # 0 = walk, 1 = trot / brisk walk
+    stride = gait['stride'] * size * min(1.0 + 0.3 * fast, max(0.6, vmax / vref))
+    st, lift = gait['stance'] - 0.18 * fast, gait['lift'] * size     # faster: feet spend less time down
+    reach = gait['reach'] * size                                  # how far ahead/behind the hip a foot can sit
+    stride = min(stride, 2 * reach / st)
+    n_cycles = max(1, round(L / stride + 0.5))
+    stride = L / n_cycles if L > 1e-3 else stride
+
+    heading = h0
+
+    def head_at(d):
+        h = _heading_at(pts, dist, d)
+        return heading if h is None else h
+
+    def ang(a, b):                                       # shortest signed turn from b to a
+        return math.atan2(math.sin(a - b), math.cos(a - b))
+
+    turn = (0.6 if c['kind'] == 'person' else 0.3) * size        # distance over which the body turns
+
+    def body_h(d):
+        """Body heading as a function of distance: turns from the start heading over the
+        first `turn` metres and into end_heading over the last `turn` metres, so feet and body agree."""
+        h = head_at(d) if L > 1e-3 else h0
+        h = h0 + ang(h, h0) * (min(1.0, d / turn) if L > 1e-3 else 0.0)
+        if end_heading is not None:
+            k = min(1.0, max(0.0, (d - (L - turn)) / turn)) if L > turn else 1.0
+            h = h + ang(end_heading, h) * k
+        return h
+
+    # body: location and heading per frame
+    headings = {}
+    prev = h0
+    for f in range(f0, f1 + 1):
+        t = (f - 1) / FPS
+        d = s_of(t)
+        p = _at(pts, dist, d)
+        h = body_h(d)
+        h = prev + ang(h, prev)
+        prev = h
+        headings[f] = h
+        K.key_loc(rig, t, (p.x, p.y, rig.location.z))
+        K.key_rot(rig, t, (0, 0, h))
+
+    def plant(leg, d, h):
+        base = _at(pts, dist, d)
+        off = leg['rest'] * size
+        ca, sa = math.cos(h), math.sin(h)
+        return Vector((base.x + ca * off.x - sa * off.y, base.y + sa * off.x + ca * off.y, off.z))
+
+    def foot_rot(leg, h):
+        from mathutils import Matrix as M
+        return (M.Rotation(h, 3, 'Z') @ leg['foot_rest']).to_euler() if leg['foot_rest'] is not None else None
+
+    R = min(reach, st / 2 * stride * 1.15)         # the farthest a planted foot may sit from its hip
+
+    def footfalls(off):
+        """[(land_d, leave_d, plant_d)] for one leg: each foot lands under the hip at
+        mid-stance; it starts planted at the start spot (lifting before it falls behind)
+        and ends planted at the end spot (landing once the hip is close enough)."""
+        falls = []
+        for k in range(-2, n_cycles + 3):
+            land, leave = (k - off) * stride, (k + st - off) * stride
+            if leave > 1e-6 and land < L - 1e-6:
+                falls.append([land, leave, min(max((land + leave) / 2, 0.0), L)])
+        if not falls or falls[0][0] > 1e-6:
+            falls.insert(0, [-1e9, 0.0, 0.0])                  # starts mid-swing: lift at once
+        else:
+            falls[0] = [-1e9, min(falls[0][1], R), 0.0]
+        if falls[-1][1] < L - 1e-6:
+            falls.append([L, 1e9, L])                          # lands as the body stops
+        else:
+            falls[-1] = [max(falls[-1][0], L - R), 1e9, L]
+        gap = 0.6 * (1 - st) * stride                          # shortest swing, in path distance
+        while len(falls) > 2 and falls[-1][0] - falls[-2][1] < gap:
+            prev = falls[-2]
+            prev[1] = falls[-1][0] - gap                       # lift the previous foot earlier
+            if prev[1] <= max(prev[0], 0.0) + 1e-3:
+                falls.pop(-2)                                  # no room for that step: skip it
+                falls[-1][0] = max(falls[-1][0], falls[-2][1] + gap)
+            else:
+                break
+        if len(falls) == 2 and falls[1][0] - falls[0][1] < 1e-3:
+            falls[1][0] = falls[0][1] + 1e-3
+        return falls
+
+    def foot_at(falls, d):
+        """(path distance of the spot, swing weight 0..1 or None when planted, next spot)."""
+        for a, b in zip(falls, falls[1:] + [None]):
+            if d <= a[1]:
+                return a[2], None, None
+            if b is not None and d < b[0]:
+                w = (d - a[1]) / max(b[0] - a[1], 1e-6)
+                return a[2], w, b[2]
+        return falls[-1][2], None, None
+
+    # feet: planted during stance, lifted arc during swing
+    for leg, off in zip(c['legs'], gait['offsets']):
+        tgt = leg['target']
+        falls = footfalls(off)
+        for f in range(f0 - 1, f1 + 2):
+            t = (f - 1) / FPS
+            d = s_of(t)
+            if L < 1e-3 or f < f0 or f > f1:
+                hh = body_h(d)
+                pos, up = plant(leg, d, hh), 0.0
+            else:
+                da, w, db = foot_at(falls, d)
+                if w is None:                              # planted: the foot sits where it landed
+                    hh = body_h(da)
+                    pos, up = plant(leg, da, hh), 0.0
+                else:                                      # swinging to the next spot
+                    ws = w * w * (3 - 2 * w)
+                    pa, pb = plant(leg, da, body_h(da)), plant(leg, db, body_h(db))
+                    pos = pa.lerp(pb, ws)
+                    hh = body_h(da + (db - da) * ws)
+                    up = lift * math.sin(math.pi * w) * (1 if (db - da) > 0.01 * size else 0)
+            pos.z += up
+            K.key_loc(tgt, t, tuple(pos))
+            r = foot_rot(leg, hh)
+            if r is not None:
+                K.key_rot(tgt, t, tuple(r))
+        for con in leg['cons']:
+            for tt, v in ((t0 - 2 / FPS, 0.0), (t0, 1.0), (t1, 1.0), (t1 + 2 / FPS, 0.0)):
+                con.influence = v
+                con.keyframe_insert('influence', frame=round(tt * FPS) + 1)
+    # upper body: arm swing and a small bob (person), tail sway (cat)
+    for f in range(f0, f1 + 1):
+        t = (f - 1) / FPS
+        d = s_of(t)
+        ph = 2 * math.pi * (d / stride)
+        moving = min(1.0, (min(d, L - d) / (0.3 * stride + 1e-6))) if L > 1e-3 else 0.0
+        v = (s_of(t + 0.5 / FPS) - s_of(t - 0.5 / FPS)) * FPS / max(vmax, 1e-6)
+        drop = gait['drop'] * min(1.0, max(0.0, v)) ** 0.5     # bend the knees while moving (legs reach)
+        if c['kind'] == 'person':
+            a = 0.32 * moving * math.sin(ph)
+            key_bone(rig, 'upper_arm.L', t, rot=(-a, 0, 0.06))
+            key_bone(rig, 'upper_arm.R', t, rot=(a, 0, -0.06))
+            key_bone(rig, 'forearm.L', t, rot=(0.15 + 0.15 * moving, 0, 0))
+            key_bone(rig, 'forearm.R', t, rot=(0.15 + 0.15 * moving, 0, 0))
+            key_bone(rig, 'hips', t, loc=(0, -drop - 0.015 * moving * abs(math.cos(ph)), 0),
+                     rot=(0, 0, 0.05 * moving * math.sin(ph)))
+            key_bone(rig, 'spine', t, rot=(0.05 * moving, -0.06 * moving * math.sin(ph), 0))
+        else:
+            key_bone(rig, 'tail2', t, rot=(0.3, 0, 0.25 * moving * math.sin(ph * 0.5)))
+            key_bone(rig, 'hips', t, loc=(0, 0, -drop - 0.005 * moving * abs(math.cos(ph))))   # cat hips: local z is up
+            key_bone(rig, 'head', t, rot=(0.04 * moving * math.sin(ph), 0, 0))
+    return path
+
+
+def collision_report(chars, t0, t1, camera=None, step=2, near=0.06, allow=()):
+    """Print where characters overlap furniture or each other, or the camera is inside
+    or too close to geometry, between t0 and t1. allow: (character name, t0, t1) spans
+    where being inside an object is intended (a cat in its carrier). Returns the problems."""
+    sc = bpy.context.scene
+    problems = []
+    for f in range(round(t0 * FPS) + 1, round(t1 * FPS) + 1, step):
+        sc.frame_set(f)
+        obs = floor_obstacles()
+        t = (f - 1) / FPS
+        bodies = []
+        for c in chars:
+            rig = c['rig']
+            if any(n == rig.name and a <= t <= b for n, a, b in allow):
+                continue
+            r = (0.16 if c['kind'] == 'person' else 0.09) * rig.scale.x
+            fwd = Vector((math.cos(rig.rotation_euler.z), math.sin(rig.rotation_euler.z), 0))
+            centres = [rig.location.copy()] if c['kind'] == 'person' else \
+                [rig.location + fwd * 0.12 * rig.scale.x, rig.location - fwd * 0.1 * rig.scale.x]
+            bodies.append((rig.name, centres, r))
+            for p in centres:
+                for o in obs:
+                    dx = max(o[0] - p.x, 0, p.x - o[2])
+                    dy = max(o[1] - p.y, 0, p.y - o[3])
+                    if dx * dx + dy * dy < (r * 0.8) ** 2:
+                        problems.append((t, f'{rig.name} inside furniture/wall at ({p.x:.2f}, {p.y:.2f})'))
+                        break
+        for i in range(len(bodies)):
+            for j in range(i + 1, len(bodies)):
+                ni, ci, ri = bodies[i]
+                nj, cj, rj = bodies[j]
+                if min((a - b).length for a in ci for b in cj) < (ri + rj) * 0.8:
+                    problems.append((t, f'{ni} overlaps {nj}'))
+        if camera is not None:
+            cp = camera.matrix_world.translation
+            for ob in bpy.data.collections['ink'].all_objects:
+                if ob.type != 'MESH':
+                    continue
+                inv = ob.matrix_world.inverted()
+                lp = inv @ cp
+                bb = ob.bound_box
+                lo = Vector((min(v[0] for v in bb), min(v[1] for v in bb), min(v[2] for v in bb)))
+                hi = Vector((max(v[0] for v in bb), max(v[1] for v in bb), max(v[2] for v in bb)))
+                sx, sy, sz = ob.matrix_world.to_scale()
+                pad = Vector((near / max(sx, 1e-6), near / max(sy, 1e-6), near / max(sz, 1e-6)))
+                if all(lo[k] - pad[k] < lp[k] < hi[k] + pad[k] for k in range(3)):
+                    problems.append((t, f'camera inside/too close to {ob.name}'))
+    seen, out = set(), []
+    for t, msg in problems:
+        if msg not in seen:
+            seen.add(msg)
+            out.append((t, msg))
+            print(f'  {t:5.2f}s  {msg}')
+    print(f'collision_report: {len(out)} problem(s) between {t0:.2f}s and {t1:.2f}s')
+    return out
+
+
+def foot_slip_report(chars, t0, t1, tol=0.004):
+    """Measure how far planted feet slide per frame (IK end vs floor) between t0 and t1.
+    Prints the worst slide and IK miss per character; more than ~5 mm per frame shows."""
+    sc = bpy.context.scene
+    worst = {}
+    for c in chars:
+        rig = c['rig']
+        prev = {}
+        miss = slip = 0.0
+        for f in range(round(t0 * FPS) + 1, round(t1 * FPS) + 1):
+            sc.frame_set(f)
+            for leg in c['legs']:
+                if leg['cons'][0].influence < 0.99:
+                    prev.pop(leg['bone'], None)
+                    continue
+                end = rig.matrix_world @ rig.pose.bones[leg['bone']].tail
+                tgt = leg['target'].matrix_world.translation
+                miss = max(miss, (end - tgt).length)
+                down = tgt.z < leg['rest'].z * rig.scale.x + 0.002
+                if down and leg['bone'] in prev:
+                    slip = max(slip, (end.xy - prev[leg['bone']]).length)
+                if down:
+                    prev[leg['bone']] = end.xy.copy()
+                else:
+                    prev.pop(leg['bone'], None)
+        worst[rig.name] = (slip, miss)
+        flag = '  <-- check' if slip > tol else ''
+        print(f'  {rig.name}: planted-foot slide {slip * 1000:.1f} mm/frame, IK miss {miss * 1000:.1f} mm{flag}')
+    return worst
