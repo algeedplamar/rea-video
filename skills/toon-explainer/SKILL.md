@@ -93,6 +93,19 @@ Design your own rooms for a new topic. Render **one still per beat** (`build.py 
 - **Rewind**: in the scene, key the end of the "wrong way" beat at time T, then at the next frame put every object and the camera back to their state at the start of that beat (time S). Render straight through. In the edit, play frames up to T, then T→S backwards every 2nd frame under the ◀◀ icon with a whoosh, then continue from T+1. The picture is continuous on both sides, so it still reads as one camera (`example_build.py` does this at 2.4–4.4 s).
 - **Camera paths**: Blender's bezier keys ease in and out but can swing through walls and doors between keys. Check the stills *between* beats too, and add a key in the middle of a doorway so the camera passes through the gap.
 
+### 5b. Interactive preview (before the long render)
+
+Export the animated scene to one HTML page and look at it (or send it to the user) before rendering:
+
+```bash
+python3 $SKILL/scripts/preview_export.py build.py --out preview.html \
+  --words words.json --keywords "porta fechada" --edit "0-4.3667,4.3667-2.4@2,4.4-9" --title "Gato novo"
+```
+
+It runs the build without rendering (keep the render under `if __name__ == '__main__':`), exports the scene and animation as glTF, samples the camera on every frame and writes a single self-contained `preview.html` (Three.js from a CDN): the same palette and cel steps, ink outlines, the one-take camera, the rewind, the captions, a timeline to scrub and a free orbit camera that draws the camera path. It takes about 10 s instead of about 15 min. `--edit` lists the scene-time pieces in playing order (`a-b`, backwards when a > b, `@2` for double speed); `--words` takes the same `words.json` as `captions.py`.
+
+The preview is for approving blocking, timing and the camera path. The outlines and textures are a real-time approximation, so judge the final look only on Blender stills.
+
 ### 6. Render and check
 
 Render 720x1280 or 1080x1920 at 30 fps as one PNG sequence (`build.py --out DIR`). Order the frames for the edit (with the rewind as above), and encode them. Then:
