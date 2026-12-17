@@ -1,6 +1,6 @@
 ---
 name: toon-explainer
-description: Make a short vertical "3D toon" explainer video: a cel-shaded 3D cut-away dollhouse filmed in one continuous camera move (no cuts), with TTS voice-over, word-by-word captions with yellow keywords, game-UI pop-up cards and a rewind gag. Use when the user wants a video in the 3D toon / dollhouse / cozy-game style, asks to remake or make a new one like the cat-introduction reference, or wants a script, camera beat sheet, scene build or captions for that format.
+description: Make a short vertical "3D toon" explainer video in Blender (required): a cel-shaded 3D cut-away dollhouse filmed in one continuous camera move (no cuts), with TTS voice-over, word-by-word captions with yellow keywords, game-UI pop-up cards and a rewind gag. Use when the user wants a video in the 3D toon / dollhouse / cozy-game style, asks to remake or make a new one like the cat-introduction reference, or wants a script, camera beat sheet, scene build or captions for that format.
 ---
 
 # toon-explainer: make a 3D toon dollhouse explainer
@@ -14,15 +14,18 @@ What the reference does is measured in `references/`. Follow those numbers. Chan
 | `references/format.md` | always: the measured spec (oner, camera beats, voice, captions, overlays, sound), and the lessons from the first, wrong analysis |
 | `references/script-formula.md` | writing the script; it includes the reference script annotated beat by beat |
 | `references/style-bible.md` | building the scene: toon shading, outlines, set, characters, palette, camera language |
-| `references/prompts.md` | making concept art and textures, or the AI-video fallback |
+| `references/prompts.md` | making concept art, textures and UI overlays with an image model |
 | `references/example.md` | you want a worked 60 s example (script and camera beat sheet for a new topic) |
+| `scripts/setup_blender.sh`, `scripts/check_blender.py` | **step 0, always**: install Blender and prove it renders the toon look |
+| `scripts/toon_kit.py` | building the scene in Blender: toon materials, ink outlines, dollhouse walls, cats, owner, one camera |
+| `scripts/example_build.py` | a complete working 10 s one-take build to copy from |
 | `scripts/check_cuts.py` | checking that a video has no hard cuts (the reference has 0) |
 | `scripts/captions.py` | turning word timings into burned-in captions (ASS) |
 
 ## The two things that define this format
 
 1. **No cuts.** The whole video is one camera move. What looks like a new "shot" every ~2 s is a **camera beat**: the camera settles on a new framing while it keeps moving. Moving to another room is done with the camera (a fly-through or a whip-pan), never with an edit. Check every render with `check_cuts.py`; it must report 0 hard cuts.
-2. **Real 3D with a toon shader.** The furniture turns in correct perspective when the camera orbits. Flat colours and ink outlines come from the shader, not from 2D drawings. Image-to-video AI clips can't hold one 2–3 minute camera move, so they are only a fallback (`prompts.md`).
+2. **Real 3D with a toon shader, made in Blender.** The furniture turns in correct perspective when the camera orbits. Flat colours and ink outlines come from the shader, not from 2D drawings. **Blender is required.** Don't fake the look with 2D drawings, and don't use image-to-video AI clips: they can't hold one 2–3 minute camera move. AI tools are only for concept art and textures (`prompts.md`).
 
 ## Inputs to settle first (ask only what is missing)
 
@@ -30,7 +33,19 @@ What the reference does is measured in `references/`. Follow those numbers. Chan
 2. **Language and voice** (the reference is Brazilian Portuguese, a calm female TTS voice). The script is written in that language from the start, not translated afterwards.
 3. **Length**: 10–170 s. Plan about 2.7 words per second **of total runtime** (the reference has about 430 words in 162 s), which is about 4.3 words per second while the voice is talking.
 4. **Cast**: one human owner plus one to three characters (animals, kids). Design a new owner for each new video; the reference's owner is only for remaking it (`style-bible.md`).
-5. **Tools**: a 3D package with a toon/NPR pipeline (Blender is free; it can run headless with `blender -b -P build.py`), a TTS that returns word timestamps (ElevenLabs, Azure, Google, Gemini), and ffmpeg. Without a 3D package, use the AI fallback and tell the user it will have cuts. Paid services run only after the user confirms cost.
+5. **Tools**: **Blender (required, step 0)**, ffmpeg, and a TTS that returns word timestamps (ElevenLabs, Azure, Google, Gemini). Paid services run only after the user confirms cost.
+
+## Step 0: Blender (mandatory, before anything else)
+
+```bash
+bash skills/toon-explainer/scripts/setup_blender.sh          # uses `blender` if installed, else pip-installs bpy into ~/.toon-blender
+```
+
+It must end with `toon test frame OK`. If it fails, stop and fix it; don't continue with another tool. Notes:
+- No display or GPU is needed. Rendering uses Cycles on the CPU with only emission shading and Freestyle outlines. EEVEE and Workbench need an OpenGL/EGL context, so headless servers can't use them.
+- Builds run as plain Python: `~/.toon-blender/bin/python build.py` (or `blender -b --python build.py`).
+- When download.blender.org is blocked, the `bpy` wheel from PyPI is the official Blender build.
+- Speed: the 10 s example (270 frames at 720x1280) took about 13 minutes of CPU time on 4 cores. Render stills of the key beats first, look at them, and only then render the full sequence.
 
 ## Workflow
 
@@ -54,13 +69,17 @@ This is one beat per spoken clause, with a median of about 2.2 s and a range of 
 
 Plan the room order so each move is short and physical. A beat in another room needs a doorway or a cut-away wall to fly through. Put the one crane-up to the top-down view where the advice is about layout.
 
-### 4. Build the scene (`style-bible.md`)
+### 4. Build the scene in Blender (`toon_kit.py`, `style-bible.md`)
 
-1. **Dollhouse**: model the whole apartment once, with the front walls and ceiling removed. Put it on a slab over a tiled ground plane.
-2. **Toon look**: flat cel shader, constant-width ink outlines (Line Art or Freestyle), hand-drawn flat textures, Standard colour management. Match the palette in `style-bible.md`.
-3. **Characters**: simple rounded rigged models with the same shader. For the animals, add pose libraries for puffed, hissing, hiding, sniffing and lying down.
+Copy `scripts/example_build.py` to `build.py` and change it. It imports `toon_kit`, which already has the look:
+- `setup_render()`: CPU Cycles with emission-only cel shading (one hard shadow step), Freestyle ink outlines, Standard colour.
+- `toon()`, `wood()`, `rings()`, `stripes()`, `tiles()`: materials in the palette, including the hand-drawn wavy wood grain and rug rings.
+- `dollhouse()` and `wall(a, b, h, colour, doors=[...])`: slab, tiled ground, floor and cut-away walls with doorways the camera can fly through. Keep interior walls short of the open front so they don't block the camera.
+- `box()`, `ball()`, `cyl()`, `disc()`, `tube()`: outlined primitives for furniture and props; `contact_shadow()` for the soft blob under each object.
+- `cat()` with `cat_walk()` and `cat_puff()`, and `person()` with `pose()`, `KNEEL` and `STAND`: simple hierarchy-rigged characters.
+- `Camera.key(t, loc, target)`: one camera with a look-at target, keyed per beat.
 
-Render one still per room and compare it with the style bible before animating.
+Design your own rooms for a new topic. Render **one still per beat** (`build.py --frames 1.0 3.5 …`), look at them against the style bible, and fix framing and blocking before rendering the sequence.
 
 ### 5. Animate to the voice
 
@@ -68,15 +87,18 @@ Render one still per room and compare it with the style bible before animating.
 - **Camera**: one camera, one continuous path. Put a key at each beat's framing, eased in and out, and add the travel move between beats. Hold 0.5–1 s on the framing that matches each keyword.
 - **Clock push** (time passes): fly into the wall clock until it fills the frame, spin the hands, then fly back out into the next room or moment.
 - **Object wipe**: animate a bag or towel passing just in front of the lens.
-- **Rewind**: in the edit, play the previous 1–2 s of the render backwards at 2–3x speed under the ◀◀ icon with a whoosh. Then continue from the earlier camera position, so it still reads as one camera.
+- **Rewind**: in the scene, key the end of the "wrong way" beat at time T, then at the next frame put every object and the camera back to their state at the start of that beat (time S). Render straight through. In the edit, play frames up to T, then T→S backwards every 2nd frame under the ◀◀ icon with a whoosh, then continue from T+1. The picture is continuous on both sides, so it still reads as one camera (`example_build.py` does this at 2.4–4.4 s).
+- **Camera paths**: Blender's bezier keys ease in and out but can swing through walls and doors between keys. Check the stills *between* beats too, and add a key in the middle of a doorway so the camera passes through the gap.
 
 ### 6. Render and check
 
-Render 720x1280 or 1080x1920 at 30 fps as one sequence. Then:
+Render 720x1280 or 1080x1920 at 30 fps as one PNG sequence (`build.py --out DIR`). Order the frames for the edit (with the rewind as above), and encode them. Then:
 
 ```bash
-python3 skills/toon-explainer/scripts/check_cuts.py render.mp4     # must say 0 hard cuts (the rewind splice may show 1–2)
+python3 skills/toon-explainer/scripts/check_cuts.py render.mp4     # must say 0 hard cuts
 ```
+
+A cut that shows up is almost always the camera passing through an object; look at the frames around it.
 
 ### 7. Captions
 
@@ -103,7 +125,7 @@ ffmpeg -i render.mp4 -i voice.wav -i sfx.wav \
   -map "[v]" -map "[a]" -c:v libx264 -crf 18 -pix_fmt yuv420p -c:a aac -r 30 -shortest out.mp4
 ```
 
-Finally, run `rea-video decompose out.mp4 -o out/check --lang en` and `check_cuts.py out.mp4`. Compare the results with `format.md`: 0 hard cuts, the camera moving fast on about 25–30% of frames, a beat every ~2 s, and voice on about 60–65% of the runtime. Note that rea-video lists camera beats as "shots"; that is expected.
+Finally, run `check_cuts.py out.mp4` (0 hard cuts) and `rea-video decompose out.mp4 -o out/check --lang en`. Compare the results with `format.md`: 0 hard cuts, the camera moving fast on about 25–30% of frames, a beat every ~2 s, and voice on about 60–65% of the runtime. Note that rea-video lists camera beats as "shots"; that is expected.
 
 ## Remaking the reference itself
 
@@ -112,5 +134,5 @@ To remake the original cat video beat for beat, transcribe its camera path from 
 ## Honesty rules
 
 - If the user asks how the reference was made, say it is a 3D toon render with one continuous camera. Say plainly that the first breakdown wrongly called it AI video with cuts.
-- If the fallback (AI clips) is used, tell the user the result has cuts and is not the same format.
+- Never deliver a 2D drawing or AI clips as this format. If Blender can't be installed, stop and say what blocks it.
 - Don't copy the reference's script, characters or exact set for a new video. Keep the format and write new content.

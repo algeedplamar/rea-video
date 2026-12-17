@@ -1,0 +1,152 @@
+"""Example build: a 10 s one-take toon short (new cat let loose -> hiss -> rewind -> own room -> door shut).
+Usage:  python3 example_build.py [--out DIR] [--frames 1.0 3.5 ...] [--from T]
+Renders PNG frames to DIR/frames (default ./toon_out). See SKILL.md for the edit.
+
+Original notes:: new cat let loose -> hiss -> (rewind) -> own room -> door shut.
+Scene time (rendered): 0-9.0 s. Edit: scene[0,4.4) + reverse(scene[2.4,4.4)) at 2x + scene[4.4,9.0]."""
+import math
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import toon_kit as K
+import bpy
+
+OUT = sys.argv[sys.argv.index('--out') + 1] if '--out' in sys.argv else os.path.abspath('toon_out')
+os.makedirs(OUT, exist_ok=True)
+
+sc = K.new_scene()
+K.setup_render(sc)
+
+# ---------------- set
+K.dollhouse(-4, 4, -3, 3)
+H = 2.6
+K.wall((-4, 3), (0.5, 3), H, '#BCCEAD')
+K.wall((0.5, 3), (4, 3), H, '#F1D9CF')
+K.wall((-4, -3), (-4, 3), H, '#A8BEAF')
+K.wall((0.5, 3), (0.5, -1.3), H, '#ECE0D0', doors=[(2.2, 1.0, 2.1)])      # door gap y 0.8 .. -0.2
+
+# living room
+K.box((-1.9, 2.92, 1.1), (2.2, 0.04, 2.2), '#D9876A', line=True)                      # terracotta arch panel
+K.cyl((-1.9, 2.92, 2.2), 1.1, 0.04, '#D9876A', rot=(math.pi / 2, 0, 0), verts=64)
+K.box((-2.4, 2.88, 1.55), (0.45, 0.03, 0.6), '#F6F3EF'); K.box((-1.6, 2.88, 1.6), (0.5, 0.03, 0.4), '#F6F3EF')
+K.ball((-1.6, 2.86, 1.6), 0.09, '#E9C25A', scale=(1, 0.2, 1))
+sofa = K.empty('sofa', (-1.8, 2.35, 0))
+K.box((0, 0.25, 0.62), (2.4, 0.35, 0.8), '#B2774E', sofa, bevel=0.08)
+K.box((0, -0.05, 0.3), (2.4, 0.9, 0.45), '#B2774E', sofa, bevel=0.08)
+for x in (-1.2, 1.2):
+    K.box((x, 0, 0.42), (0.28, 1.0, 0.7), '#D59D74', sofa, bevel=0.08)
+for i, c in enumerate(('#ECE0D0', '#E9C25A', '#8DAE7E')):
+    K.box((-0.65 + i * 0.65, 0.12, 0.78), (0.55, 0.2, 0.42), c, sofa, bevel=0.08)
+K.contact_shadow((-1.8, 2.2, 0), 1.4, 0.4)
+rug = K.disc((-1.8, 0.2, 0.012), 1.0, K.rings(), line=True); rug.scale = (1.55, 1.15, 1)
+tree = K.empty('tree', (-3.4, 2.2, 0))
+K.box((0, 0, 0.05), (0.6, 0.6, 0.1), '#ECE0D0', tree, bevel=0.03)
+K.cyl((0, 0, 0.8), 0.07, 1.5, '#D59D74', tree)
+K.cyl((0, 0, 0.85), 0.3, 0.06, '#ECE0D0', tree); K.cyl((0, 0, 1.55), 0.34, 0.06, '#ECE0D0', tree)
+K.box((-3.25, 2.75, 0.55), (0.5, 0.4, 0.06), '#26262B'); K.cyl((-3.25, 2.75, 0.27), 0.03, 0.55, '#26262B')
+K.cyl((-3.25, 2.75, 0.85), 0.16, 0.36, '#F3E6C8', verts=24)
+
+# carrier (door opens toward +x)
+car = K.empty('carrier', (-2.65, 0.2, 0))
+K.box((0, 0, 0.27), (0.75, 0.5, 0.5), '#24304A', car, bevel=0.05)
+K.box((0, 0, 0.56), (0.78, 0.53, 0.1), '#F6F3EF', car, bevel=0.04)
+K.box((0, 0, 0.66), (0.12, 0.3, 0.06), '#3F7FC1', car, bevel=0.02)
+K.contact_shadow((-2.65, 0.2, 0), 0.5, 0.35)
+cdoor = K.empty('cdoor', (0.38, -0.22, 0.05), car)
+K.box((0, 0.22, 0.2), (0.03, 0.44, 0.4), '#3A3A40', cdoor)
+
+# bedroom
+K.box((2.0, 2.93, 1.45), (1.2, 0.04, 1.3), '#F6F3EF'); K.box((2.0, 2.9, 1.45), (1.0, 0.03, 1.1), '#CFE6EE')
+K.box((2.0, 2.88, 1.45), (0.04, 0.02, 1.1), '#F6F3EF'); K.box((2.0, 2.88, 1.45), (1.0, 0.02, 0.04), '#F6F3EF')
+for x in (1.25, 2.75):
+    K.box((x, 2.86, 1.4), (0.3, 0.06, 1.6), '#8DAE7E', bevel=0.02)
+bed = K.empty('bed', (3.1, 1.9, 0))
+K.box((0, 0, 0.25), (1.6, 2.0, 0.4), '#B2774E', bed, bevel=0.04)
+K.box((0, -0.05, 0.52), (1.55, 1.85, 0.2), '#E9C25A', bed, bevel=0.06)
+K.box((0, 0.95, 0.65), (1.6, 0.12, 0.9), '#B2774E', bed, bevel=0.03)
+K.box((0, 0.62, 0.68), (0.8, 0.35, 0.14), '#F6F3EF', bed, bevel=0.06)
+K.contact_shadow((3.1, 1.9, 0), 1.0, 1.2)
+for x, c in ((1.3, '#6FA8D6'), (1.7, '#F4F1EA')):
+    K.cyl((x, 1.9, 0.05), 0.15, 0.1, c); K.cyl((x, 1.9, 0.095), 0.11, 0.02, '#C9A26B' if x < 1.5 else '#CFE6EE')
+K.box((3.3, -0.6, 0.1), (0.9, 0.65, 0.2), '#6DB39B', bevel=0.02); K.box((3.3, -0.6, 0.2), (0.75, 0.5, 0.02), '#E8D7A8')
+rug2 = K.disc((2.1, 0.5, 0.012), 0.9, K.rings('#EAE0CC', '#C9B79A', 2.8)); rug2.scale = (1.3, 1.0, 1)
+
+# room door: hinge on the living side at y=-0.2, panel along +y, opens into the living room
+dh = K.empty('door_hinge', (0.38, -0.2, 0))
+K.box((0, 0.5, 1.04), (0.06, 0.98, 2.06), '#2F7F7A', dh)
+K.box((-0.035, 0.5, 1.5), (0.01, 0.7, 0.7), '#6DBFA6', dh); K.box((-0.035, 0.5, 0.6), (0.01, 0.7, 0.7), '#6DBFA6', dh)
+K.ball((-0.06, 0.88, 1.0), 0.04, '#E9C25A', dh)
+K.key_rot(dh, 0, (0, 0, 1.6)); K.key_rot(dh, 7.1, (0, 0, 1.6)); K.key_rot(dh, 7.7, (0, 0, 0))
+
+# ---------------- characters
+tab = K.cat('tabby', 'tabby', (0.2, -1.9, 0), heading=math.radians(140), size=0.95)
+kit = K.cat('kit', 'tux', (-2.65, 0.2, 0), heading=0.0, size=0.8)
+kit2 = K.cat('kit2', 'tux', (1.6, 0.6, 0), heading=math.radians(-120), size=0.8)
+woman = K.person('owner', (-1.75, 0.05, 0), heading=math.pi)
+
+def cat_state(c, t, loc, heading, puff=0.0):
+    K.key_loc(c['root'], t, loc); K.key_rot(c['root'], t, (0, 0, heading)); K.cat_puff(c, t, puff)
+
+# B1 0-2.4: owner kneels by the carrier and opens it; tabby walks over
+K.pose(woman, 0, **K.KNEEL, arms=((0.4, 0.3), (0.2, 0.2)))
+K.pose(woman, 1.0, **K.KNEEL, arms=((1.2, 0.2), (0.3, 0.3)))
+K.pose(woman, 1.6, **K.KNEEL, arms=((1.0, 0.1), (0.3, 0.3)))
+K.key_rot(cdoor, 0, (0, 0, 0)); K.key_rot(cdoor, 1.2, (0, 0, 0)); K.key_rot(cdoor, 1.7, (0, 0, -1.9))
+cat_state(tab, 0, (0.2, -1.9, 0), math.radians(150))
+cat_state(tab, 2.2, (-0.95, -0.95, 0), math.radians(160))
+K.cat_walk(tab, 0, 2.2)
+cat_state(kit, 0, (-2.65, 0.2, 0), 0.0)
+cat_state(kit, 2.4, (-2.6, 0.2, 0), 0.0)
+cat_state(tab, 2.4, (-1.0, -0.95, 0), math.radians(165))
+# B2 2.4-4.4: kitten steps out, both puff and hiss
+cat_state(kit, 3.0, (-2.0, -0.4, 0), math.radians(-25))
+K.cat_walk(kit, 2.4, 3.0)
+for c in (kit, tab):
+    K.cat_puff(c, 3.0, 0.0); K.cat_puff(c, 3.25, 1.0); K.cat_puff(c, 3.4, 1.0, 0.6); K.cat_puff(c, 3.55, 1.0, 1.0)
+    K.cat_puff(c, 3.75, 1.0, 0.7); K.cat_puff(c, 4.3667, 1.0, 0.9)
+K.pose(woman, 3.2, **K.KNEEL, arms=((0.9, 0.1), (0.3, 0.3)))
+K.pose(woman, 3.6, **dict(K.KNEEL, lean=0.1, head_tilt=-0.2), arms=((0.6, 1.2), (0.6, 1.2)))
+K.pose(woman, 4.3667, **dict(K.KNEEL, lean=0.1, head_tilt=-0.2), arms=((0.6, 1.2), (0.6, 1.2)))
+# reset at 4.4 to the 2.4 state (the edit rewinds to here)
+cat_state(kit, 4.4, (-2.6, 0.2, 0), 0.0)
+cat_state(tab, 4.4, (-1.0, -0.95, 0), math.radians(165))
+cat_state(tab, 6.0, (-2.3, 1.4, 0), math.radians(110))
+K.cat_walk(tab, 4.6, 6.0)
+K.pose(woman, 4.4, **K.KNEEL, arms=((1.0, 0.1), (0.3, 0.3)))
+# owner gets up and goes to the room door while the camera is in the bedroom
+K.pose(woman, 4.9, **K.STAND)
+K.key_loc(woman['root'], 4.4, (-1.75, 0.05, 0)); K.key_loc(woman['root'], 6.2, (-0.35, -0.75, 0))
+K.key_rot(woman['root'], 4.4, (0, 0, math.pi)); K.key_rot(woman['root'], 5.0, (0, 0, math.radians(-30))); K.key_rot(woman['root'], 6.4, (0, 0, math.radians(80)))
+K.pose(woman, 6.6, **K.STAND)
+K.pose(woman, 7.1, **K.STAND, arms=((1.3, 0.1), (0.1, 0.1)))
+K.pose(woman, 7.7, **K.STAND, arms=((0.7, 0.2), (0.1, 0.1)))
+# kitten in its own room
+cat_state(kit2, 4.4, (1.6, 0.6, 0), math.radians(-120))
+cat_state(kit2, 5.6, (1.45, 1.35, 0), math.radians(-80))
+K.cat_walk(kit2, 4.6, 5.6)
+
+# ---------------- one camera
+cam = K.Camera(sc, lens=28)
+cam.key(0.0, (1.6, -6.4, 3.2), (-1.8, 0.4, 0.5))
+cam.key(2.4, (0.3, -4.7, 2.2), (-1.9, 0.1, 0.45))
+cam.key(3.2, (-1.3, -3.5, 1.1), (-1.6, -0.5, 0.4))
+cam.key(4.3667, (-1.45, -3.2, 0.95), (-1.6, -0.5, 0.4))
+cam.key(4.4, (0.3, -4.7, 2.2), (-1.9, 0.1, 0.45))                # = 2.4, where the rewind lands
+cam.key(5.2, (0.9, -3.0, 3.8), (1.6, 0.6, 0.6))                  # crane up over the wall
+cam.key(6.0, (1.7, -1.3, 1.5), (1.5, 1.2, 0.3))                  # settle on the kitten
+cam.key(6.3, (1.3, 0.3, 1.3), (2.4, 0.6, 0.6))
+cam.key(6.65, (-0.95, 0.35, 1.4), (0.6, 0.3, 0.95))               # back out through the doorway, still facing the room
+cam.key(7.05, (-2.0, -0.8, 1.5), (0.4, 0.25, 0.95))
+cam.key(9.0, (-2.9, -1.3, 1.6), (0.3, 0.2, 1.0))
+
+if __name__ == '__main__':
+    if '--frames' in sys.argv:
+        for t in [float(x) for x in sys.argv[sys.argv.index('--frames') + 1:]]:
+            sc.frame_set(round(t * K.FPS) + 1)
+            sc.render.filepath = os.path.join(OUT, f'still_{t:.2f}.png')
+            bpy.ops.render.render(write_still=True)
+    else:
+        os.makedirs(os.path.join(OUT, 'frames'), exist_ok=True)
+        t0 = float(sys.argv[sys.argv.index('--from') + 1]) if '--from' in sys.argv else 0.0
+        K.render_frames(sc, os.path.join(OUT, 'frames'), t0, 9.0)

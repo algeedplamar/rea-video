@@ -1,6 +1,6 @@
-# Prompts: concept art, textures and the AI fallback
+# Prompts: concept art, textures and overlays
 
-The real pipeline is a 3D scene (`style-bible.md`). Image models are useful *before* modelling, for concept art, character turnarounds and flat hand-drawn textures. Video models are only a fallback when there is no 3D package. `{STYLE}` is the prompt block at the end of `style-bible.md`. Write prompts in English even when the video is in another language, and describe only what should be there.
+The real pipeline is a 3D scene (`style-bible.md`). Image models are useful *before* modelling, for concept art, character turnarounds and flat hand-drawn textures. Video models are not used. `{STYLE}` is the prompt block at the end of `style-bible.md`. Write prompts in English even when the video is in another language, and describe only what should be there.
 
 ## Concept art (for the modeller)
 
@@ -35,11 +35,6 @@ Do the same for rugs with ring lines, the checked runner, the cushions and the p
 
 Write any card text in the video's language, check the spelling, and set real text over the card if the model gets it wrong.
 
-## Fallback: AI clips that imitate one camera move
+## No AI-video fallback
 
-Use this only without a 3D package, and tell the user the result will have joins. This is not the reference's format.
-
-1. Make a keyframe for each beat by editing the set master (image edit with the character sheets as references).
-2. Generate each beat with a **first-and-last-frame** video model: the first frame is beat N's keyframe, the last frame is beat N+1's keyframe. Then the camera move ends exactly where the next clip starts, and the joins look like one move.
-3. Motion prompt: `Continuous smooth camera {orbit / dolly / fly through the doorway / crane up} from the first frame to the last frame, {character action}. 3D cel-shaded toon render, steady ink outlines, set unchanged.`
-4. Join the clips without transitions, then run `check_cuts.py`. The joins usually show as small cuts; regenerate the worst ones.
+Earlier versions offered chained image-to-video clips as a fallback. That produces cuts and drifting geometry, which is not this format. Blender is required (`SKILL.md`, step 0). Use image models only for concept art, textures and UI overlays.
