@@ -15,7 +15,7 @@ The look is a **3D scene rendered with a toon shader**: a real 3D dollhouse with
 - One apartment, modelled once and never redesigned. The front walls and ceiling are removed, so the camera can float into any room.
 - The whole apartment sits on a **floor slab** with a visible grey edge, over a pale grey tiled ground plane that runs to the horizon.
 - Interior walls have thickness and doorways, so the camera can fly *through* doors and *over* cut walls between rooms. This is how the video moves between rooms without cuts.
-- Reference layout (only for remaking the reference): a living room (terracotta arched wall, brown sofa with cream, yellow and green cushions, a cat tree, a round beige rug with ring lines); a bedroom (yellow bedspread, green curtains, white wardrobe, a bedside lamp); and a hallway (teal front door, a round gold mirror, a wall clock, a checked runner rug, a coat rack). For a new video, design your own rooms with the same palette and rules.
+- Typical rooms: a living room with a feature wall, a sofa with cushions and a round ring-line rug; a bedroom with a window, curtains and a bedside table with a lamp; a hallway with a door, a round mirror and a wall clock. Design the rooms each topic needs with the same palette and rules (`toon_kit.py` has ready-made props).
 
 ## Palette (sampled from the reference)
 
@@ -33,8 +33,8 @@ The look is a **3D scene rendered with a toon shader**: a real 3D dollhouse with
 
 - Low-poly with rounded shapes: big round head, dot eyes, a small mouth, simple limbs, slightly chunky. Use the same toon shader and outline as the set.
 - Rig with simple bones. Limbs may bend softly ("rubber hose"); that is part of the style.
-- **Owner**: the reference's owner is a woman with a dark chin-length bob, a teal T-shirt, dark navy jeans and white socks. Use her only to remake the reference itself. For a new video, design your own owner in the same proportions, for example a man with short curly dark hair and round glasses, a mustard sweater, grey trousers and striped socks.
-- **Animals**: chunky bodies with markings in 2–3 flat colours. Show emotion with the pose: fur puffed into a jagged silhouette (swap in a spiky mesh), ears flat, back arched, tail up.
+- **Owner**: big round head with a simple haircut, plain T-shirt or sweater, jeans and white socks, dot eyes. Give each channel its own owner by changing hair, shirt and trouser colours (`person(..., shirt=, trousers=, hair=)`); the demo uses auburn hair, a mustard shirt and grey trousers.
+- **Animals**: slim cartoon proportions with markings in 2–3 flat colours (`CAT_COATS` in `toon_kit.py`: tabby, grey, tux, cream, black). Show emotion with the pose: fur puffed into a jagged silhouette (swap in a spiky mesh), ears flat, back arched, tail up.
 - Use 1–3 characters.
 
 ## Camera language (one continuous camera)

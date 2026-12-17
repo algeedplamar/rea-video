@@ -139,22 +139,38 @@ def _lines(nt, base, line, tex, thresh):
     return ramp.outputs['Color']
 
 
-def wood(base='#DEBF94', grain='#B98F62', scale=1.4):
-    """Flat floor with wavy hand-drawn grain lines (about `scale` lines per metre)."""
+def wood(base='#DEBF94', grain='#B98F62', seam='#A9825A', plank=0.2, length=1.4, scale=5.0):
+    """Wood floor: plank seams plus wavy hand-drawn grain lines, flat colours."""
     m, nt = _new('wood')
+    coord = nt.nodes.new('ShaderNodeTexCoord')
     w = nt.nodes.new('ShaderNodeTexWave')
     w.wave_type = 'BANDS'
-    w.bands_direction = 'Y'
+    w.bands_direction = 'X'
     w.inputs['Scale'].default_value = scale
-    w.inputs['Distortion'].default_value = 1.2
+    w.inputs['Distortion'].default_value = 2.5
     w.inputs['Detail'].default_value = 0.0
-    w.inputs['Detail Scale'].default_value = 0.8
-    coord = nt.nodes.new('ShaderNodeTexCoord')
+    w.inputs['Detail Scale'].default_value = 1.5
     nt.links.new(coord.outputs['Object'], w.inputs['Vector'])
-    return _finish(m, nt, _cel(nt, _lines(nt, base, grain, w, 0.03)))
+    grain_col = _lines(nt, base, grain, w, 0.035)
+    br = nt.nodes.new('ShaderNodeTexBrick')
+    br.offset = 0.5
+    br.offset_frequency = 1
+    br.inputs['Scale'].default_value = 1.0
+    br.inputs['Brick Width'].default_value = length
+    br.inputs['Row Height'].default_value = plank
+    br.inputs['Mortar Size'].default_value = 0.006
+    br.inputs['Mortar Smooth'].default_value = 0.0
+    br.inputs['Mortar'].default_value = srgb(seam)
+    nt.links.new(grain_col, br.inputs['Color1'])
+    nt.links.new(grain_col, br.inputs['Color2'])
+    rot = nt.nodes.new('ShaderNodeMapping')
+    rot.inputs['Rotation'].default_value = (0, 0, math.pi / 2)      # planks run along y, into the room
+    nt.links.new(coord.outputs['Object'], rot.inputs['Vector'])
+    nt.links.new(rot.outputs['Vector'], br.inputs['Vector'])
+    return _finish(m, nt, _cel(nt, br.outputs['Color']))
 
 
-def rings(base='#EAE0CC', line='#C9B79A', scale=2.0):
+def rings(base='#EAE0CC', line='#B9A685', scale=1.1):
     """Round rug with ring lines (use on a disc)."""
     m, nt = _new('rug')
     w = nt.nodes.new('ShaderNodeTexWave')
@@ -339,41 +355,74 @@ def key_scale(ob, t, s):
     ob.keyframe_insert('scale', frame=round(t * FPS) + 1)
 
 
+def cone(loc, r1, r2, depth, mat, parent=None, rot=(0, 0, 0), verts=24, line=True):
+    bpy.ops.mesh.primitive_cone_add(location=loc, radius1=r1, radius2=r2, depth=depth, rotation=rot, vertices=verts)
+    ob = bpy.context.object
+    bpy.ops.object.shade_smooth()
+    return _place(ob, mat, parent, line)
+
+
+def tapered_tube(points, r0, r1, mat, parent=None):
+    """Tube that thins from radius r0 at the first point to r1 at the last (tails)."""
+    ob = tube(points, 1.0, mat, parent)
+    pts = ob.data.splines[0].bezier_points
+    n = len(pts)
+    for i, bp in enumerate(pts):
+        bp.radius = r0 + (r1 - r0) * i / max(1, n - 1)
+    ob.data.bevel_depth = 1.0
+    return ob
+
+
+CAT_COATS = {
+    'tabby': dict(fur='#F08A3C', stripe='#C9611F', white='#FBE3C8', white_paws=False),
+    'grey': dict(fur='#A3A8AE', stripe='#6E747B', white='#F2F2F0', white_paws=True),
+    'tux': dict(fur='#2A2A30', stripe=None, white='#FFFFFF', white_paws=True),
+    'cream': dict(fur='#F3DDBB', stripe='#D9B486', white='#FFFFFF', white_paws=True),
+    'black': dict(fur='#2A2A30', stripe=None, white='#3A3A40', white_paws=False),
+}
+
+
 def cat(name, kind='tabby', loc=(0, 0, 0), heading=0.0, size=1.0):
-    """A chunky cat facing +x in local space. kind: 'tabby' or 'tux'.
-    Returns dict of parts: root, body, head, tail, legs, mouth."""
+    """A slim cartoon cat facing +x (about 0.5 m nose to rump at size 1).
+    kind: a key of CAT_COATS ('tabby', 'grey', 'tux', 'cream', 'black') or a dict with
+    fur, stripe (or None), white, white_paws.
+    Returns parts: root, body, head, tail, legs (4 pivots), mouth."""
     root = empty(name, loc)
     root.rotation_euler = (0, 0, heading)
     root.scale = (size, size, size)
-    if kind == 'tabby':
-        fur, dark = stripes('#F08A3C', '#C9611F'), '#F08A3C'
-        head_mat, belly = stripes('#F08A3C', '#C9611F', 9.0), None
+    coat = CAT_COATS[kind] if isinstance(kind, str) else kind
+    if coat.get('stripe'):
+        fur = stripes(coat['fur'], coat['stripe'], 14.0)
+        head_fur = stripes(coat['fur'], coat['stripe'], 22.0)
     else:
-        fur = dark = toon('#2A2A30', 0.8)
-        head_mat, belly = fur, '#FFFFFF'
-    contact_shadow((0, 0, 0), 0.42, 0.22, root)
-    body_piv = empty(name + '_bodypiv', (0, 0, 0.30), root)
-    body = ball((0, 0, 0), 0.2, fur, body_piv, scale=(1.55, 0.9, 0.85))
-    if belly:
-        ball((0.2, 0, -0.03), 0.12, belly, body_piv, scale=(1.0, 0.85, 1.0))
+        fur = head_fur = toon(coat['fur'], 0.8 if coat['fur'] in ('#2A2A30', '#26262B') else 0.86)
+    white = toon(coat['white'])
+    paw = white if coat.get('white_paws') else fur
+    contact_shadow((0, 0, 0), 0.3, 0.12, root)
+    body = empty(name + '_bodypiv', (0, 0, 0.25), root)
+    ball((0.09, 0, 0.01), 0.1, fur, body, scale=(1.35, 0.8, 0.98))           # chest
+    ball((-0.1, 0, 0.0), 0.1, fur, body, scale=(1.35, 0.85, 0.95))          # hips
+    ball((0.15, 0, -0.035), 0.06, white, body, scale=(1.0, 0.9, 1.0))       # chest bib
     legs = []
-    for i, (lx, ly) in enumerate(((0.18, 0.09), (0.18, -0.09), (-0.18, 0.09), (-0.18, -0.09))):
-        piv = empty(f'{name}_leg{i}', (lx, ly, 0.24), root)
-        cyl((0, 0, -0.11), 0.045, 0.24, (belly if (belly and i < 2) else dark) if isinstance(dark, str) else dark, piv)
+    for i, (lx, ly) in enumerate(((0.14, 0.045), (0.14, -0.045), (-0.15, 0.05), (-0.15, -0.05))):
+        piv = empty(f'{name}_leg{i}', (lx, ly, 0.22), root)
+        cone((0, 0, -0.1), 0.03, 0.022, 0.2, fur if i >= 2 or kind == 'tabby' else fur, piv)
+        ball((0.015, 0, -0.205), 0.028, paw, piv, scale=(1.45, 1.0, 0.6))
         legs.append(piv)
-    head_piv = empty(name + '_headpiv', (0.3, 0, 0.46), root)
-    head = ball((0, 0, 0), 0.15, head_mat, head_piv, scale=(1.0, 1.08, 0.95))
-    if belly:
-        ball((0.1, 0, -0.05), 0.085, belly, head_piv, scale=(0.8, 1.0, 0.8))
+    head = empty(name + '_headpiv', (0.23, 0, 0.39), root)
+    cyl((-0.05, 0, -0.06), 0.05, 0.1, fur, head, rot=(0, 0.6, 0))           # neck
+    ball((0, 0, 0), 0.085, head_fur, head, scale=(1.0, 1.08, 0.92))
+    ball((0.06, 0, -0.03), 0.042, white, head, scale=(0.95, 1.25, 0.72))     # muzzle
     for side in (1, -1):
-        bpy.ops.mesh.primitive_cone_add(radius1=0.06, depth=0.11, location=(0, side * 0.085, 0.13), rotation=(side * -0.35, 0, 0))
-        _place(bpy.context.object, head_mat if kind == 'tabby' else fur, head_piv)
-        ball((0.135, side * 0.055, 0.03), 0.022, '#1A1210', head_piv)
-    ball((0.15, 0, -0.02), 0.016, '#F3A6A0', head_piv)
-    mouth = ball((0.135, 0, -0.065), 0.03, '#7A2A2A', head_piv, scale=(0.6, 1.0, 0.1))
-    tail_piv = empty(name + '_tailpiv', (-0.3, 0, 0.36), root)
-    tube([(0, 0, 0), (-0.12, 0, 0.12), (-0.14, 0, 0.3), (-0.06, 0, 0.42)], 0.04, fur, tail_piv)
-    return dict(root=root, body=body_piv, head=head_piv, tail=tail_piv, legs=legs, mouth=mouth)
+        cone((-0.005, side * 0.048, 0.072), 0.036, 0.004, 0.075, head_fur, head, rot=(side * -0.32, -0.1, 0))
+        cone((0.008, side * 0.046, 0.068), 0.022, 0.003, 0.05, toon('#F3A6A0'), head, rot=(side * -0.32, -0.1, 0), line=False)
+        ball((0.072, side * 0.036, 0.012), 0.016, toon('#1A1210'), head, scale=(0.55, 1.0, 1.35))
+        ball((0.082, side * 0.031, 0.022), 0.0045, toon('#FFFFFF'), head, line=False)
+    ball((0.1, 0, -0.012), 0.011, toon('#F3A6A0'), head, scale=(0.8, 1.2, 0.8))
+    mouth = ball((0.095, 0, -0.05), 0.022, toon('#7A2A2A'), head, scale=(0.5, 1.0, 0.1))
+    tail = empty(name + '_tailpiv', (-0.22, 0, 0.29), root)
+    tapered_tube([(0, 0, 0), (-0.1, 0, 0.0), (-0.17, 0, 0.08), (-0.2, 0, 0.2)], 0.026, 0.016, fur, tail)
+    return dict(root=root, body=body, head=head, tail=tail, legs=legs, mouth=mouth)
 
 
 def cat_walk(c, t0, t1, step=0.16, swing=0.5):
@@ -388,49 +437,59 @@ def cat_walk(c, t0, t1, step=0.16, swing=0.5):
 
 
 def cat_puff(c, t, amount, hiss=None):
-    """Fur up: bigger body, tail up and back, mouth open when hissing."""
-    s = 1 + 0.28 * amount
-    key_scale(c['body'], t, (s, s * 1.05, s * 1.15))
-    key_rot(c['tail'], t, (0, -0.5 * amount, 0))
-    key_loc(c['head'], t, (0.3 + 0.04 * amount, 0, 0.46 + 0.05 * amount))
+    """Fur up: bigger arched body, tail up, head pulled back, mouth open when hissing."""
+    s = 1 + 0.3 * amount
+    key_scale(c['body'], t, (s, s * 1.1, s * 1.2))
+    key_loc(c['body'], t, (0, 0, 0.25 + 0.04 * amount))
+    key_rot(c['tail'], t, (0, -0.7 * amount, 0))
+    key_loc(c['head'], t, (0.23 - 0.02 * amount, 0, 0.39 + 0.02 * amount))
     h = amount if hiss is None else hiss
-    key_scale(c['mouth'], t, (0.6, 1.0, 0.1 + 0.9 * h))
+    key_scale(c['mouth'], t, (0.5, 1.0, 0.1 + 0.9 * h))
 
 
 def person(name, loc=(0, 0, 0), heading=0.0, shirt='#4FA89A', trousers='#2E3A4F', hair='#3A2A26', skin='#F2C9A5'):
-    """A simple owner facing +x. Returns parts with pivots for pose keys."""
+    """A cartoon owner facing +x: big round head with a bob, T-shirt, jeans, white socks.
+    Returns parts with pivots for pose keys."""
     root = empty(name, loc)
     root.rotation_euler = (0, 0, heading)
-    contact_shadow((0, 0, 0), 0.38, 0.3, root)
-    hip = empty(name + '_hip', (0, 0, 0.88), root)
+    contact_shadow((0, 0, 0), 0.34, 0.26, root)
+    hip = empty(name + '_hip', (0, 0, 0.82), root)
     legs = []
     for side in (1, -1):
-        th = empty(f'{name}_thigh{side}', (0, side * 0.11, 0), hip)
-        cyl((0, 0, -0.22), 0.085, 0.46, trousers, th)
-        kn = empty(f'{name}_knee{side}', (0, 0, -0.44), th)
-        cyl((0, 0, -0.2), 0.075, 0.42, trousers, kn)
-        ball((0.06, 0, -0.42), 0.075, '#FFFFFF', kn, scale=(1.6, 1.0, 0.7))
+        th = empty(f'{name}_thigh{side}', (0, side * 0.1, 0), hip)
+        cone((0, 0, -0.21), 0.088, 0.072, 0.44, toon(trousers), th)
+        kn = empty(f'{name}_knee{side}', (0, 0, -0.42), th)
+        ball((0, 0, 0), 0.072, toon(trousers), kn)
+        cone((0, 0, -0.19), 0.07, 0.056, 0.38, toon(trousers), kn)
+        ball((0.06, 0, -0.39), 0.06, toon('#FFFFFF'), kn, scale=(1.9, 1.05, 0.7))
         legs.append((th, kn))
     torso = empty(name + '_torso', (0, 0, 0), hip)
-    box((0, 0, 0.3), (0.32, 0.42, 0.62), shirt, torso, bevel=0.1)
+    ball((0, 0, 0.03), 0.18, toon(trousers), torso, scale=(0.78, 1.08, 0.55))
+    ball((0, 0, 0.32), 0.2, toon(shirt), torso, scale=(0.72, 1.0, 1.55))
+    cyl((0, 0, 0.64), 0.055, 0.12, toon(skin), torso)
     arms = []
     for side in (1, -1):
-        sh = empty(f'{name}_shoulder{side}', (0, side * 0.25, 0.54), torso)
-        cyl((0, 0, -0.13), 0.06, 0.28, shirt, sh)
-        el = empty(f'{name}_elbow{side}', (0, 0, -0.26), sh)
-        cyl((0, 0, -0.14), 0.05, 0.3, skin, el)
+        sh = empty(f'{name}_shoulder{side}', (0, side * 0.2, 0.52), torso)
+        ball((0, side * 0.01, -0.04), 0.075, toon(shirt), sh, scale=(1.0, 1.0, 1.25))
+        cone((0, 0, -0.15), 0.045, 0.04, 0.24, toon(skin), sh)
+        el = empty(f'{name}_elbow{side}', (0, 0, -0.27), sh)
+        cone((0, 0, -0.12), 0.04, 0.034, 0.24, toon(skin), el)
+        ball((0.01, 0, -0.26), 0.045, toon(skin), el, scale=(1.0, 0.8, 1.15))
         arms.append((sh, el))
-    head = empty(name + '_head', (0.02, 0, 0.86), torso)
-    ball((0, 0, 0), 0.19, skin, head, scale=(1.0, 1.0, 1.02))
-    ball((-0.04, 0, 0.04), 0.205, hair, head, scale=(1.0, 1.06, 1.0))
-    box((0.1, 0, 0.12), (0.12, 0.36, 0.12), hair, head, bevel=0.05)     # fringe
+    head = empty(name + '_head', (0.0, 0, 0.84), torso)
+    ball((0, 0, 0), 0.2, toon(skin), head, scale=(0.95, 0.95, 1.0))
     for side in (1, -1):
-        ball((0.18, side * 0.065, -0.01), 0.022, '#1A1210', head)
-    mouth = ball((0.18, 0, -0.08), 0.022, '#7A3A30', head, scale=(0.6, 1.0, 0.5))
+        ball((0.0, side * 0.19, -0.02), 0.04, toon(skin), head, scale=(0.6, 0.6, 1.0))
+        ball((-0.02, side * 0.165, -0.05), 0.1, toon(hair), head, scale=(0.95, 0.5, 1.25))   # bob sides
+        ball((0.183, side * 0.066, 0.0), 0.018, toon('#1A1210'), head, scale=(0.5, 1.0, 1.4))
+    ball((-0.03, 0, 0.05), 0.212, toon(hair), head, scale=(0.98, 1.02, 0.9))                  # crown
+    ball((-0.11, 0, -0.06), 0.16, toon(hair), head, scale=(0.75, 1.05, 1.0))                  # back of the bob
+    ball((0.12, 0.04, 0.1), 0.12, toon(hair), head, scale=(0.55, 1.25, 0.42))                 # fringe
+    mouth = ball((0.19, 0, -0.09), 0.02, toon('#7A3A30'), head, scale=(0.5, 1.0, 0.55))
     return dict(root=root, hip=hip, legs=legs, torso=torso, arms=arms, head=head, mouth=mouth)
 
 
-def pose(p, t, hip_z=0.88, lean=0.0, thighs=(0, 0), knees=(0, 0), arms=((0, 0), (0, 0)), head_tilt=0.0):
+def pose(p, t, hip_z=0.82, lean=0.0, thighs=(0, 0), knees=(0, 0), arms=((0, 0), (0, 0)), head_tilt=0.0):
     """Key a pose. Angles in radians about the local y axis (+ = forward)."""
     key_loc(p['hip'], t, (0, 0, hip_z))
     key_rot(p['torso'], t, (0, lean, 0))
@@ -443,8 +502,119 @@ def pose(p, t, hip_z=0.88, lean=0.0, thighs=(0, 0), knees=(0, 0), arms=((0, 0), 
     key_rot(p['head'], t, (0, head_tilt, 0))
 
 
-KNEEL = dict(hip_z=0.5, lean=0.45, thighs=(1.45, 0.2), knees=(1.5, 1.7), head_tilt=0.15)
-STAND = dict(hip_z=0.88, lean=0.0, thighs=(0, 0), knees=(0, 0))
+KNEEL = dict(hip_z=0.46, lean=0.45, thighs=(1.45, 0.2), knees=(1.5, 1.75), head_tilt=0.15)
+STAND = dict(hip_z=0.82, lean=0.0, thighs=(0, 0), knees=(0, 0))
+
+
+# ---------------------------------------------------------------- props
+def side_table(loc, parent=None, top='#B2774E'):
+    root = empty('side_table', loc, parent)
+    box((0, 0, 0.56), (0.5, 0.42, 0.06), top, root, bevel=0.01)
+    box((0, -0.02, 0.45), (0.46, 0.36, 0.16), top, root, bevel=0.01)
+    box((0, -0.205, 0.45), (0.3, 0.01, 0.08), '#D59D74', root)
+    ball((0, -0.215, 0.45), 0.015, '#E9C25A', root)
+    for x in (-0.21, 0.21):
+        for y in (-0.17, 0.17):
+            cyl((x, y, 0.19), 0.02, 0.38, top, root)
+    contact_shadow(loc, 0.3, 0.25)
+    return root
+
+
+def lamp(loc, parent=None):
+    root = empty('lamp', loc, parent)
+    cyl((0, 0, 0.015), 0.08, 0.03, '#26262B', root)
+    cyl((0, 0, 0.17), 0.012, 0.3, '#26262B', root)
+    cone((0, 0, 0.38), 0.15, 0.1, 0.2, '#F3E6C8', root)
+    return root
+
+
+def plant(loc, parent=None, pot='#ECE0D0', leaf='#8DAE7E', height=0.9):
+    root = empty('plant', loc, parent)
+    cone((0, 0, 0.13), 0.12, 0.15, 0.26, pot, root)
+    for i in range(7):
+        a = i * 2 * math.pi / 7
+        h = height * (0.7 + 0.3 * ((i * 37) % 5) / 4)
+        cone((math.cos(a) * 0.05, math.sin(a) * 0.05, 0.26 + h / 2), 0.035, 0.002, h, leaf, root,
+             rot=(math.sin(a) * 0.5, -math.cos(a) * 0.5, 0))
+    contact_shadow(loc, 0.18, 0.16)
+    return root
+
+
+def picture(loc, size, wall_axis='y', frame='#F6F3EF', art='#E9C25A', parent=None):
+    """A framed picture on a wall facing -y (wall_axis='y') or +x (wall_axis='x')."""
+    w, h = size
+    if wall_axis == 'y':
+        box(loc, (w, 0.03, h), frame, parent)
+        box((loc[0], loc[1] - 0.02, loc[2]), (w * 0.75, 0.01, h * 0.7), '#FBF7EF', parent, line=False)
+        ball((loc[0], loc[1] - 0.03, loc[2]), min(w, h) * 0.18, art, parent, scale=(1, 0.2, 1))
+    else:
+        box(loc, (0.03, w, h), frame, parent)
+        box((loc[0] + 0.02, loc[1], loc[2]), (0.01, w * 0.75, h * 0.7), '#FBF7EF', parent, line=False)
+        ball((loc[0] + 0.03, loc[1], loc[2]), min(w, h) * 0.18, art, parent, scale=(0.2, 1, 1))
+
+
+def wall_clock(loc, parent=None, face_dir=-1):
+    """Round clock on a wall facing -y. Returns (hour_hand_pivot, minute_hand_pivot)."""
+    root = empty('clock', loc, parent)
+    cyl((0, 0, 0), 0.22, 0.05, '#26262B', root, rot=(math.pi / 2, 0, 0), verts=48)
+    cyl((0, -0.03, 0), 0.19, 0.02, '#FFFFFF', root, rot=(math.pi / 2, 0, 0), verts=48)
+    for i in range(12):
+        a = i * math.pi / 6
+        box((math.sin(a) * 0.16, -0.045, math.cos(a) * 0.16), (0.012, 0.005, 0.035), '#26262B', root, rot=(0, -a, 0), line=False)
+    hands = []
+    for length, col, w in ((0.1, '#26262B', 0.022), (0.15, '#C0392B', 0.012)):
+        piv = empty('hand', (0, -0.05, 0), root)
+        box((0, 0, length / 2), (w, 0.006, length), col, piv, line=False)
+        hands.append(piv)
+    return hands
+
+
+def mirror(loc, parent=None, radius=0.32):
+    cyl(loc, radius, 0.04, '#D9A441', parent, rot=(math.pi / 2, 0, 0), verts=64)
+    cyl((loc[0], loc[1] - 0.025, loc[2]), radius * 0.82, 0.01, '#DCEBF0', parent, rot=(math.pi / 2, 0, 0), verts=64)
+
+
+def window(center, width=1.0, height=1.1, parent=None, curtain='#8DAE7E'):
+    """Window on a back wall (facing -y) with sill and two curtains with folds."""
+    x, y, z = center
+    box((x, y - 0.02, z), (width + 0.14, 0.05, height + 0.14), '#F6F3EF', parent)
+    box((x, y - 0.03, z), (width, 0.02, height), '#CFE6EE', parent, line=False)
+    box((x, y - 0.05, z), (0.04, 0.02, height), '#F6F3EF', parent)
+    box((x, y - 0.05, z + height * 0.1), (width, 0.02, 0.04), '#F6F3EF', parent)
+    box((x, y - 0.09, z - height / 2 - 0.06), (width + 0.3, 0.14, 0.05), '#F6F3EF', parent)
+    box((x, y - 0.12, z + height / 2 + 0.18), (width + 0.8, 0.03, 0.03), '#26262B', parent)
+    for side in (-1, 1):
+        cx = x + side * (width / 2 + 0.12)
+        for k in range(4):
+            cyl((cx + (k - 1.5) * 0.06, y - 0.12, z + 0.05), 0.04, height + 0.35, curtain, parent, verts=16)
+
+
+def bowl(loc, colour='#6FA8D6', food='#C9A26B', parent=None):
+    cone((loc[0], loc[1], 0.04), 0.1, 0.13, 0.08, colour, parent, verts=32)
+    cyl((loc[0], loc[1], 0.075), 0.1, 0.01, food, parent, line=False)
+
+
+def litter_box(loc, parent=None, colour='#6DB39B'):
+    loc = (loc[0], loc[1], 0.0)
+    root = empty('litter', loc, parent)
+    box((0, 0, 0.1), (0.7, 0.5, 0.2), colour, root, bevel=0.02)
+    box((0, 0, 0.2), (0.6, 0.4, 0.01), '#E8D7A8', root, line=False)
+    contact_shadow(loc, 0.42, 0.32)
+    return root
+
+
+def door_frame(center, width, height, wall_axis='x', parent=None, colour='#F6F3EF'):
+    """White trim around a doorway in a wall along y (wall_axis='x' means the wall's normal is x)."""
+    x, y = center
+    for side in (-1, 1):
+        if wall_axis == 'x':
+            box((x, y + side * (width / 2 + 0.04), height / 2), (0.16, 0.08, height), colour, parent)
+        else:
+            box((x + side * (width / 2 + 0.04), y, height / 2), (0.08, 0.16, height), colour, parent)
+    if wall_axis == 'x':
+        box((x, y, height + 0.04), (0.16, width + 0.16, 0.08), colour, parent)
+    else:
+        box((x, y, height + 0.04), (width + 0.16, 0.16, 0.08), colour, parent)
 
 
 # ---------------------------------------------------------------- camera

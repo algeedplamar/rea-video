@@ -1,25 +1,25 @@
 ---
 name: toon-explainer
-description: Make a short vertical "3D toon" explainer video in Blender (required): a cel-shaded 3D cut-away dollhouse filmed in one continuous camera move (no cuts), with TTS voice-over, word-by-word captions with yellow keywords, game-UI pop-up cards and a rewind gag. Use when the user wants a video in the 3D toon / dollhouse / cozy-game style, asks to remake or make a new one like the cat-introduction reference, or wants a script, camera beat sheet, scene build or captions for that format.
+description: Make a short vertical "3D toon" explainer video in Blender (required): a cel-shaded 3D cut-away dollhouse filmed in one continuous camera move (no cuts), with TTS voice-over, word-by-word captions with yellow keywords, game-UI pop-up cards and a rewind gag. Use when the user wants a video in the 3D toon / dollhouse / cozy-game style, or a script, camera beat sheet, Blender scene build or captions for that format.
 ---
 
 # toon-explainer: make a 3D toon dollhouse explainer
 
-This skill rebuilds one proven format that was reverse-engineered with rea-video (`skills/rea-video`). It is a 1–3 minute vertical how-to video set inside one **3D cut-away apartment rendered with a toon shader**. A **single continuous camera** floats through it with no cuts: it orbits the action, flies through doorways from room to room, cranes up to a top-down view, pushes into a clock, and rewinds. Each piece of advice gets its own room, a quick wrong-way demo, a rewind and the right way. It works for any "how to handle X at home" topic: pets, babies, cleaning, plants, roommates, home safety.
+This skill makes one proven format, measured shot by shot from a successful video. It is a 1–3 minute vertical how-to video set inside one **3D cut-away apartment rendered with a toon shader**. A **single continuous camera** floats through it with no cuts: it orbits the action, flies through doorways from room to room, cranes up to a top-down view, pushes into a clock, and rewinds. Each piece of advice gets its own room, a quick wrong-way demo, a rewind and the right way. It works for any "how to handle X at home" topic: pets, babies, cleaning, plants, roommates, home safety.
 
-What the reference does is measured in `references/`. Follow those numbers. Change the topic, not the format.
+The measurements are in `references/`. Follow those numbers. Change the topic, not the format. Paths below are relative to this skill's folder (`$SKILL`).
 
 | File | Read it when |
 |---|---|
-| `references/format.md` | always: the measured spec (oner, camera beats, voice, captions, overlays, sound), and the lessons from the first, wrong analysis |
-| `references/script-formula.md` | writing the script; it includes the reference script annotated beat by beat |
+| `references/format.md` | always: the measured spec (oner, camera beats, voice, captions, overlays, sound), and how analyses of this format go wrong |
+| `references/script-formula.md` | writing the script; it includes the beat map of a proven 2:40 video |
 | `references/style-bible.md` | building the scene: toon shading, outlines, set, characters, palette, camera language |
 | `references/prompts.md` | making concept art, textures and UI overlays with an image model |
 | `references/example.md` | you want a worked 60 s example (script and camera beat sheet for a new topic) |
 | `scripts/setup_blender.sh`, `scripts/check_blender.py` | **step 0, always**: install Blender and prove it renders the toon look |
 | `scripts/toon_kit.py` | building the scene in Blender: toon materials, ink outlines, dollhouse walls, cats, owner, one camera |
 | `scripts/example_build.py` | a complete working 10 s one-take build to copy from |
-| `scripts/check_cuts.py` | checking that a video has no hard cuts (the reference has 0) |
+| `scripts/check_cuts.py` | checking that a video has no hard cuts (the measured video has 0) |
 | `scripts/captions.py` | turning word timings into burned-in captions (ASS) |
 
 ## The two things that define this format
@@ -30,15 +30,15 @@ What the reference does is measured in `references/`. Follow those numbers. Chan
 ## Inputs to settle first (ask only what is missing)
 
 1. **Topic and the one mistake** the viewer is about to make (that is the hook).
-2. **Language and voice** (the reference is Brazilian Portuguese, a calm female TTS voice). The script is written in that language from the start, not translated afterwards.
-3. **Length**: 10–170 s. Plan about 2.7 words per second **of total runtime** (the reference has about 430 words in 162 s), which is about 4.3 words per second while the voice is talking.
-4. **Cast**: one human owner plus one to three characters (animals, kids). Design a new owner for each new video; the reference's owner is only for remaking it (`style-bible.md`).
+2. **Language and voice** (the measured video uses a calm female TTS voice in Brazilian Portuguese). The script is written in that language from the start, not translated afterwards.
+3. **Length**: 10–170 s. Plan about 2.7 words per second **of total runtime** (the measured video has about 430 words in 162 s), which is about 4.3 words per second while the voice is talking.
+4. **Cast**: one human owner plus one to three characters (animals, kids). Give each channel its own owner and animal coats (`style-bible.md`).
 5. **Tools**: **Blender (required, step 0)**, ffmpeg, and a TTS that returns word timestamps (ElevenLabs, Azure, Google, Gemini). Paid services run only after the user confirms cost.
 
 ## Step 0: Blender (mandatory, before anything else)
 
 ```bash
-bash skills/toon-explainer/scripts/setup_blender.sh          # uses `blender` if installed, else pip-installs bpy into ~/.toon-blender
+bash $SKILL/scripts/setup_blender.sh          # uses `blender` if installed, else pip-installs bpy into ~/.toon-blender
 ```
 
 It must end with `toon test frame OK`. If it fails, stop and fix it; don't continue with another tool. Notes:
@@ -95,7 +95,7 @@ Design your own rooms for a new topic. Render **one still per beat** (`build.py 
 Render 720x1280 or 1080x1920 at 30 fps as one PNG sequence (`build.py --out DIR`). Order the frames for the edit (with the rewind as above), and encode them. Then:
 
 ```bash
-python3 skills/toon-explainer/scripts/check_cuts.py render.mp4     # must say 0 hard cuts
+python3 $SKILL/scripts/check_cuts.py render.mp4     # must say 0 hard cuts
 ```
 
 A cut that shows up is almost always the camera passing through an object; look at the frames around it.
@@ -103,8 +103,8 @@ A cut that shows up is almost always the camera passing through an object; look 
 ### 7. Captions
 
 ```bash
-python3 skills/toon-explainer/scripts/captions.py words.json -o captions.ass \
-  --keywords "toalha do saquinho" "TV Gato" --width 720 --height 1280
+python3 $SKILL/scripts/captions.py words.json -o captions.ass \
+  --keywords "porta fechada" "rota de fuga" --width 720 --height 1280
 ```
 
 This writes word-by-word white captions and yellow keyword captions in the measured style. It lowercases everything except proper names (capitalised words in the middle of a sentence, and anything passed with `--keep-case`). Each keyword phrase is shown once, at its first match, and any phrase it can't find is printed.
@@ -125,14 +125,9 @@ ffmpeg -i render.mp4 -i voice.wav -i sfx.wav \
   -map "[v]" -map "[a]" -c:v libx264 -crf 18 -pix_fmt yuv420p -c:a aac -r 30 -shortest out.mp4
 ```
 
-Finally, run `check_cuts.py out.mp4` (0 hard cuts) and `rea-video decompose out.mp4 -o out/check --lang en`. Compare the results with `format.md`: 0 hard cuts, the camera moving fast on about 25–30% of frames, a beat every ~2 s, and voice on about 60–65% of the runtime. Note that rea-video lists camera beats as "shots"; that is expected.
-
-## Remaking the reference itself
-
-To remake the original cat video beat for beat, transcribe its camera path from the breakdown's key frames (`video/rhythm.md`): one beat per rea-video "shot", with the move between beats taken from the frames. Then build the reference layout from `style-bible.md`.
+Finally, run `check_cuts.py out.mp4` and compare with `format.md`: 0 hard cuts, the camera moving fast on about 25–30% of frames, a beat every ~2 s, and voice on about 60–65% of the runtime. (If the rea-video CLI is installed, `rea-video decompose out.mp4 -o out/check --lang en` gives a full breakdown; it lists camera beats as "shots", which is expected.)
 
 ## Honesty rules
 
-- If the user asks how the reference was made, say it is a 3D toon render with one continuous camera. Say plainly that the first breakdown wrongly called it AI video with cuts.
 - Never deliver a 2D drawing or AI clips as this format. If Blender can't be installed, stop and say what blocks it.
-- Don't copy the reference's script, characters or exact set for a new video. Keep the format and write new content.
+- Write new scripts, characters and rooms for every video. The format is reusable; someone else's video is not.

@@ -29,8 +29,7 @@ K.wall((0.5, 3), (0.5, -1.3), H, '#ECE0D0', doors=[(2.2, 1.0, 2.1)])      # door
 # living room
 K.box((-1.9, 2.92, 1.1), (2.2, 0.04, 2.2), '#D9876A', line=True)                      # terracotta arch panel
 K.cyl((-1.9, 2.92, 2.2), 1.1, 0.04, '#D9876A', rot=(math.pi / 2, 0, 0), verts=64)
-K.box((-2.4, 2.88, 1.55), (0.45, 0.03, 0.6), '#F6F3EF'); K.box((-1.6, 2.88, 1.6), (0.5, 0.03, 0.4), '#F6F3EF')
-K.ball((-1.6, 2.86, 1.6), 0.09, '#E9C25A', scale=(1, 0.2, 1))
+K.picture((-2.35, 2.88, 1.6), (0.42, 0.56), art='#8DAE7E'); K.picture((-1.5, 2.88, 1.65), (0.52, 0.4), art='#E9C25A')
 sofa = K.empty('sofa', (-1.8, 2.35, 0))
 K.box((0, 0.25, 0.62), (2.4, 0.35, 0.8), '#B2774E', sofa, bevel=0.08)
 K.box((0, -0.05, 0.3), (2.4, 0.9, 0.45), '#B2774E', sofa, bevel=0.08)
@@ -44,8 +43,11 @@ tree = K.empty('tree', (-3.4, 2.2, 0))
 K.box((0, 0, 0.05), (0.6, 0.6, 0.1), '#ECE0D0', tree, bevel=0.03)
 K.cyl((0, 0, 0.8), 0.07, 1.5, '#D59D74', tree)
 K.cyl((0, 0, 0.85), 0.3, 0.06, '#ECE0D0', tree); K.cyl((0, 0, 1.55), 0.34, 0.06, '#ECE0D0', tree)
-K.box((-3.25, 2.75, 0.55), (0.5, 0.4, 0.06), '#26262B'); K.cyl((-3.25, 2.75, 0.27), 0.03, 0.55, '#26262B')
-K.cyl((-3.25, 2.75, 0.85), 0.16, 0.36, '#F3E6C8', verts=24)
+K.side_table((-0.45, 2.6, 0), top='#26262B'); K.lamp((-0.45, 2.6, 0.59))
+K.plant((-3.6, 0.9, 0))
+K.picture((-3.93, 0.2, 1.5), (0.5, 0.4), wall_axis='x', art='#D9876A')
+K.door_frame((0.5, 0.3), 1.0, 2.1, wall_axis='x')
+K.mirror((-0.6, 2.9, 1.55), radius=0.28)
 
 # carrier (door opens toward +x)
 car = K.empty('carrier', (-2.65, 0.2, 0))
@@ -57,33 +59,32 @@ cdoor = K.empty('cdoor', (0.38, -0.22, 0.05), car)
 K.box((0, 0.22, 0.2), (0.03, 0.44, 0.4), '#3A3A40', cdoor)
 
 # bedroom
-K.box((2.0, 2.93, 1.45), (1.2, 0.04, 1.3), '#F6F3EF'); K.box((2.0, 2.9, 1.45), (1.0, 0.03, 1.1), '#CFE6EE')
-K.box((2.0, 2.88, 1.45), (0.04, 0.02, 1.1), '#F6F3EF'); K.box((2.0, 2.88, 1.45), (1.0, 0.02, 0.04), '#F6F3EF')
-for x in (1.25, 2.75):
-    K.box((x, 2.86, 1.4), (0.3, 0.06, 1.6), '#8DAE7E', bevel=0.02)
+K.window((1.7, 2.94, 1.5), 1.0, 1.1)
+K.side_table((2.0, 2.65, 0)); K.lamp((2.0, 2.65, 0.59))
+hour, minute = K.wall_clock((3.0, 2.92, 2.0))
 bed = K.empty('bed', (3.1, 1.9, 0))
 K.box((0, 0, 0.25), (1.6, 2.0, 0.4), '#B2774E', bed, bevel=0.04)
 K.box((0, -0.05, 0.52), (1.55, 1.85, 0.2), '#E9C25A', bed, bevel=0.06)
 K.box((0, 0.95, 0.65), (1.6, 0.12, 0.9), '#B2774E', bed, bevel=0.03)
 K.box((0, 0.62, 0.68), (0.8, 0.35, 0.14), '#F6F3EF', bed, bevel=0.06)
 K.contact_shadow((3.1, 1.9, 0), 1.0, 1.2)
-for x, c in ((1.3, '#6FA8D6'), (1.7, '#F4F1EA')):
-    K.cyl((x, 1.9, 0.05), 0.15, 0.1, c); K.cyl((x, 1.9, 0.095), 0.11, 0.02, '#C9A26B' if x < 1.5 else '#CFE6EE')
-K.box((3.3, -0.6, 0.1), (0.9, 0.65, 0.2), '#6DB39B', bevel=0.02); K.box((3.3, -0.6, 0.2), (0.75, 0.5, 0.02), '#E8D7A8')
-rug2 = K.disc((2.1, 0.5, 0.012), 0.9, K.rings('#EAE0CC', '#C9B79A', 2.8)); rug2.scale = (1.3, 1.0, 1)
+K.bowl((1.25, 1.95), '#6FA8D6', '#C9A26B'); K.bowl((1.6, 1.95), '#F4F1EA', '#CFE6EE')
+K.litter_box((3.3, -0.6, 0))
+rug2 = K.disc((2.1, 0.5, 0.012), 0.9, K.rings()); rug2.scale = (1.3, 1.0, 1)
+K.plant((3.7, 0.9, 0), height=0.7)
 
 # room door: hinge on the living side at y=-0.2, panel along +y, opens into the living room
 dh = K.empty('door_hinge', (0.38, -0.2, 0))
 K.box((0, 0.5, 1.04), (0.06, 0.98, 2.06), '#2F7F7A', dh)
 K.box((-0.035, 0.5, 1.5), (0.01, 0.7, 0.7), '#6DBFA6', dh); K.box((-0.035, 0.5, 0.6), (0.01, 0.7, 0.7), '#6DBFA6', dh)
 K.ball((-0.06, 0.88, 1.0), 0.04, '#E9C25A', dh)
-K.key_rot(dh, 0, (0, 0, 1.6)); K.key_rot(dh, 7.1, (0, 0, 1.6)); K.key_rot(dh, 7.7, (0, 0, 0))
+K.key_rot(dh, 0, (0, 0, 3.0)); K.key_rot(dh, 7.1, (0, 0, 3.0)); K.key_rot(dh, 7.7, (0, 0, 0))   # opens flat against the wall
 
 # ---------------- characters
-tab = K.cat('tabby', 'tabby', (0.2, -1.9, 0), heading=math.radians(140), size=0.95)
-kit = K.cat('kit', 'tux', (-2.65, 0.2, 0), heading=0.0, size=0.8)
-kit2 = K.cat('kit2', 'tux', (1.6, 0.6, 0), heading=math.radians(-120), size=0.8)
-woman = K.person('owner', (-1.75, 0.05, 0), heading=math.pi)
+tab = K.cat('tabby', 'grey', (0.2, -1.9, 0), heading=math.radians(140), size=1.25)
+kit = K.cat('kit', 'cream', (-2.65, 0.2, 0), heading=0.0, size=1.05)
+kit2 = K.cat('kit2', 'cream', (1.6, 0.6, 0), heading=math.radians(-120), size=1.05)
+woman = K.person('owner', (-1.75, 0.05, 0), heading=math.pi, shirt='#E9A93A', trousers='#5B6472', hair='#8A4B2A')
 
 def cat_state(c, t, loc, heading, puff=0.0):
     K.key_loc(c['root'], t, loc); K.key_rot(c['root'], t, (0, 0, heading)); K.cat_puff(c, t, puff)
@@ -116,8 +117,8 @@ K.cat_walk(tab, 4.6, 6.0)
 K.pose(woman, 4.4, **K.KNEEL, arms=((1.0, 0.1), (0.3, 0.3)))
 # owner gets up and goes to the room door while the camera is in the bedroom
 K.pose(woman, 4.9, **K.STAND)
-K.key_loc(woman['root'], 4.4, (-1.75, 0.05, 0)); K.key_loc(woman['root'], 6.2, (-0.35, -0.75, 0))
-K.key_rot(woman['root'], 4.4, (0, 0, math.pi)); K.key_rot(woman['root'], 5.0, (0, 0, math.radians(-30))); K.key_rot(woman['root'], 6.4, (0, 0, math.radians(80)))
+K.key_loc(woman['root'], 4.4, (-1.75, 0.05, 0)); K.key_loc(woman['root'], 6.2, (-0.6, -0.95, 0))
+K.key_rot(woman['root'], 4.4, (0, 0, math.pi)); K.key_rot(woman['root'], 5.0, (0, 0, math.radians(-30))); K.key_rot(woman['root'], 6.4, (0, 0, math.radians(40)))
 K.pose(woman, 6.6, **K.STAND)
 K.pose(woman, 7.1, **K.STAND, arms=((1.3, 0.1), (0.1, 0.1)))
 K.pose(woman, 7.7, **K.STAND, arms=((0.7, 0.2), (0.1, 0.1)))

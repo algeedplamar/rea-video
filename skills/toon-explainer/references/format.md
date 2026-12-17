@@ -1,8 +1,8 @@
 # Measured format spec
 
-Measured on the reference, a 2:42 cat-introduction explainer (720x1280, 30 fps), with rea-video, a frame-by-frame review and `scripts/check_cuts.py`. Treat these as targets, not suggestions.
+Measured on a successful 2:42 pet-care explainer in this style (720x1280, 30 fps), with rea-video, a frame-by-frame review and `scripts/check_cuts.py`. Treat these as targets, not suggestions.
 
-> **Correction (first version of this skill was wrong).** The first breakdown counted 55 "shots" and called the picture AI image-to-video. A frame-difference test over all 4,856 frames finds **0 hard cuts**. The "shots" were camera beats inside one continuous move. Orbits show correct 3D perspective on the furniture. See "Lessons" at the end.
+> **Important.** At thumbnail size this format looks like ~55 separate shots of AI or 2D animation. It isn't. A frame-difference test over all 4,856 frames finds **0 hard cuts**: the "shots" are camera beats inside one continuous move, and orbits show correct 3D perspective. See "Lessons" at the end before analysing any similar video.
 
 ## Picture
 
@@ -37,8 +37,8 @@ Captions are all lowercase except proper names, with no punctuation.
 ## Overlays (game UI, composited in 2D)
 
 - **Rewind**: two big black-outlined white ◀◀ triangles over the replay (used 3 times).
-- **Item card**: a rounded lilac card with a darker purple title tab ("toalha") and a flat icon. It pops in next to the object it names.
-- **Info cards**: pairs of small rounded labels with an icon ("cheiro de casa" / "cheiro de fora") floating above a character.
+- **Item card**: a rounded lilac card with a darker purple title tab naming an object, and a flat icon. It pops in next to the object it names.
+- **Info cards**: pairs of small rounded labels with an icon (for example "home smell" / "outside smell") floating above a character.
 - **Map pins**: teardrop pins with a character's head inside, over the top-down dollhouse view.
 - **In-scene effects** (part of the 3D animation): cartoon dust clouds for a fight, purple wavy stink lines for a smell, motion lines.
 
@@ -58,7 +58,7 @@ Captions are all lowercase except proper names, with no punctuation.
 | Second story (the vet trip), with a wrong fix and the real fix | 99–153 s |
 | CTA and mid-sentence loop | 153–162 s |
 
-## Lessons (why the first version was wrong)
+## Lessons (how an analysis of this format goes wrong)
 
 1. **Cuts were counted on thumbnails.** Every change of framing was called a cut. Run `check_cuts.py` before calling anything a cut: a cut is one isolated frame of big change, while a camera move spreads the change over several frames.
 2. **The look was labelled too early.** Calling it "AI video" first biased the rest of the review. Check perspective during a camera orbit: if the furniture turns correctly in 3D, it's a 3D scene.

@@ -23,21 +23,22 @@
 - About 2.7 words per second, so 160 words make about a minute.
 - Mark 2–4 keyword phrases per minute in `**bold**`.
 
-## The reference script, by beat (structure only; don't reuse the text)
+## Beat map of a proven 2:40 video (structure only)
 
-| Beat | Lines (Brazilian Portuguese) |
-|---|---|
-| Hook | Se você trouxer um gato novo para casa e soltar perto do seu gato, o seu gato tem um amigo? Os dois congelam, arrepiam, chiam, e na mesma hora o novato corre e se esconde atrás do sofá. |
-| Reframe | Isso não é um amigo, é um estranho invadindo o território dele. |
-| Loop 1: own room | Então o novato ganha um quarto só dele, com porta que fecha, e com comida, água e caixa de areia próprias. |
-| Loop 2: hide box | Mas ele se enfia embaixo da cama e não sai mais. Então você dá uma caixa de papelão para ele. Você espia lá dentro, leva uma patada. Maldade? Ali ninguém chega por trás, e ele vigia sem ser visto. Com um esconderijo ele se acalma mais rápido. |
-| Loop 3: scent swap | Mas por baixo da porta um sente o cheiro do outro e os dois começam a rosnar. Gato reconhece o outro principalmente pelo cheiro… Então você esfrega uma toalhinha na bochecha de cada gato e deixa no canto do outro. |
-| Wrong way + rewind | Quando os dois param de rosnar, você escancara a porta e voa pelo para todo lado. ◀◀ Eles conhecem o cheiro, mas nunca se viram. |
-| Loop 4: named technique | Então primeiro um portão: uma tela improvisada de papelão e plástico. Eles podem se olhar, mas não se alcançam… Essa é a **TV Gato**. |
-| Loop 5: layout (camera cranes up to the top-down view) | Finalmente dividem a casa. Mas um deita no corredor e o outro não passa. Não é preguiça, ele está vigiando a caixa de areia… **caixa extra**. |
-| Second story | Agora eles comem juntos, brincam juntos e dormem num bolinho só. Até que um deles vai ao veterinário… e o melhor amigo dele chia e pula em cima dele. |
-| Why | Ninguém sabe com certeza por quê, mas o mais provável é o cheiro: … desinfetante, remédio e o cachorro de outra pessoa. |
-| Wrong fix + rewind | Então você tenta passar o cheiro no outro, e só piora. ◀◀ |
-| Real fix + named technique | O conserto começa antes de sair: … fecha num saquinho … Essa **toalha do saquinho** não é roupa suja, é o **crachá** dele. |
-| CTA | Se os seus já estão brigando, não deixe eles se resolverem sozinhos. Feche a porta e comece de novo pelas toalhinhas. |
-| Loop ending | É por isso que… |
+This is the order of beats in the video the format was measured from. It is paraphrased, with no lines quoted. Use it to pace a long video.
+
+| Beat | What happens | Camera |
+|---|---|---|
+| Hook | "If you bring home a new pet and just let it loose…", then both animals freeze, puff up and hiss, and the newcomer hides | orbit around the meeting, then a low dolly to the hiding place |
+| Reframe | to the resident it isn't a friend, it's an intruder | slow push-in on the resident |
+| Loop 1 | the newcomer gets its own room with food, water and a litter box | fly through the doorway into that room |
+| Loop 2 | it hides under the bed; a box with a hole fixes it, and why | low dolly under the bed, then onto the box |
+| Loop 3 | they smell each other under the door and growl; a scent swap with cloths | travel along the hallway, both sides of the door |
+| Wrong way + rewind | opening the door too early, then a fight cloud, then ◀◀ | the same move played backwards |
+| Loop 4, named | a see-through barrier gets a funny name | orbit around the barrier |
+| Loop 5 (layout) | one animal guards the litter box in a corridor; add an extra box | crane up to the top-down view of the whole house, with map pins |
+| Second story | they are friends until one comes back from the vet smelling strange | push into the wall clock (hours pass) and back out |
+| Wrong fix + rewind | rubbing the smell onto the other animal makes it worse, then ◀◀ | reverse move |
+| Real fix, named | save a cloth with the home smell before the trip; it works like an ID badge | push-in on the bagged cloth, wipe as the bag passes the lens |
+| CTA | if yours already fight, separate them and start again | pull back through the door as it closes |
+| Loop ending | "That's why…" | settles on the opening framing |
