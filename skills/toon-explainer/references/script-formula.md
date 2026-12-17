@@ -17,7 +17,7 @@
 
 ## Writing rules
 
-- Speak to "you". Use short spoken clauses, one per line, each one a shot.
+- Speak to "you". Use short spoken clauses, one per line, each one a camera beat.
 - Use concrete nouns the image model can draw: box, towel, door, bowl, bag, clock.
 - Don't say "experts say" or "studies show". Give the mechanism in plain words, and say "nobody knows for sure, but most likely…" when that is the honest answer.
 - About 2.7 words per second, so 160 words make about a minute.
@@ -34,7 +34,7 @@
 | Loop 3: scent swap | Mas por baixo da porta um sente o cheiro do outro e os dois começam a rosnar. Gato reconhece o outro principalmente pelo cheiro… Então você esfrega uma toalhinha na bochecha de cada gato e deixa no canto do outro. |
 | Wrong way + rewind | Quando os dois param de rosnar, você escancara a porta e voa pelo para todo lado. ◀◀ Eles conhecem o cheiro, mas nunca se viram. |
 | Loop 4: named technique | Então primeiro um portão: uma tela improvisada de papelão e plástico. Eles podem se olhar, mas não se alcançam… Essa é a **TV Gato**. |
-| Loop 5: layout (overhead shot) | Finalmente dividem a casa. Mas um deita no corredor e o outro não passa. Não é preguiça, ele está vigiando a caixa de areia… **caixa extra**. |
+| Loop 5: layout (camera cranes up to the top-down view) | Finalmente dividem a casa. Mas um deita no corredor e o outro não passa. Não é preguiça, ele está vigiando a caixa de areia… **caixa extra**. |
 | Second story | Agora eles comem juntos, brincam juntos e dormem num bolinho só. Até que um deles vai ao veterinário… e o melhor amigo dele chia e pula em cima dele. |
 | Why | Ninguém sabe com certeza por quê, mas o mais provável é o cheiro: … desinfetante, remédio e o cachorro de outra pessoa. |
 | Wrong fix + rewind | Então você tenta passar o cheiro no outro, e só piora. ◀◀ |

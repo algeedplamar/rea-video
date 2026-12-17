@@ -1,22 +1,24 @@
 # Measured format spec
 
-Measured with rea-video on the reference (a 2:42 cat-introduction explainer, 720x1280, 30 fps), with all 55 shots reviewed by eye. Treat these as targets, not suggestions.
+Measured on the reference, a 2:42 cat-introduction explainer (720x1280, 30 fps), with rea-video, a frame-by-frame review and `scripts/check_cuts.py`. Treat these as targets, not suggestions.
+
+> **Correction (first version of this skill was wrong).** The first breakdown counted 55 "shots" and called the picture AI image-to-video. A frame-difference test over all 4,856 frames finds **0 hard cuts**. The "shots" were camera beats inside one continuous move. Orbits show correct 3D perspective on the furniture. See "Lessons" at the end.
 
 ## Picture
 
 | Item | Reference | Target |
 |---|---|---|
-| Aspect / size | 9:16, 720x1280, 30 fps | 9:16; 1080x1920 is fine, scale captions with `--width/--height` |
-| How it is made | AI image-to-video from cartoon keyframes, all in one consistent set | same |
-| Shots | 55 in 162 s | one per clause: about 1 shot per 3 s of runtime |
-| Shot length | median 2.2 s, 10 under 1 s, 11 over 5 s, longest 11 s | mostly 1.5–4 s; long shots only for a continuous action |
-| Camera | almost every shot moves: slow push-in, pan, tilt-down, one overhead pull-out | one smooth move per shot, never handheld shake |
-| Transitions | hard cuts; zoom into a wall clock ("hours later"); a bag sweeping across the lens as a wipe; ◀◀ rewind | same set of four |
+| Aspect / size | 9:16, 720x1280, 30 fps | 9:16; 1080x1920 is fine, and captions scale with `--width/--height` |
+| How it is made | **3D scene with a toon shader**: flat cel colours, ink outlines, hand-drawn textures (wavy wood grain), a cut-away dollhouse | same |
+| Editing | **one continuous camera for the whole video (a oner): 0 hard cuts** | 0 cuts; check with `check_cuts.py` |
+| Camera beats | about 55 in 162 s: the camera settles on a new framing every 1–5 s (median ≈ 2.2 s), timed to the narration | one beat per spoken clause |
+| Camera motion | moving fast on about 29% of frames: orbits around the action, dollies along hallways, cranes up to a top-down view of the whole dollhouse, whip-pans from room to room through doorways and cut-away walls; slow drift between the fast moves | the same moves; never a static locked-off frame for long |
+| "Transitions" (all done with the camera) | push into the wall clock while its hands spin, then pull back out (time passes); a plastic bag swept across the lens; ◀◀ rewind (the same camera move played backwards) | same set |
 
 ## Voice
 
-- TTS voice-over, laid on in post across the cuts (rea-video: TTS 64%). Calm, friendly, mid pitch (median F0 ≈ 158 Hz), conversational Brazilian Portuguese.
-- Voice is on about 63% of the runtime. There are short pauses after each punchline, where the picture carries the gag.
+- TTS voice-over, laid on in post (rea-video: TTS 64%). Calm, friendly, mid pitch (median F0 ≈ 158 Hz), conversational Brazilian Portuguese.
+- Voice is on about 63% of the runtime. Short pauses after each punchline let the camera and the animation carry the gag.
 - About 2.7 words per second over the whole runtime, which is about 4.3 words per second while the voice is talking.
 
 ## Captions
@@ -24,7 +26,7 @@ Measured with rea-video on the reference (a 2:42 cat-introduction explainer, 720
 | | Plain caption | Keyword caption |
 |---|---|---|
 | Content | 1–2 words at a time, following the voice word for word | a 2–4 word key phrase, held for the whole phrase |
-| Font | rounded geometric sans, semi-bold (Poppins SemiBold) | heavy rounded display (Lilita One-like), slight slant |
+| Font | rounded geometric sans, semi-bold (Poppins SemiBold) | heavy rounded display (Lilita One), slight slant |
 | Size (720 wide) | ≈ 52 px (about 31 px per character) | ≈ 64 px (about 33 px per character) |
 | Colour | white `#FFFFFF`, thin black outline (≈ 2 px) | yellow `#FFD23F`, thick black outline (≈ 4 px) plus a drop shadow straight down |
 | Position | centred, middle of the text at ≈ 69% of the height | centred, ≈ 79% of the height |
@@ -32,18 +34,18 @@ Measured with rea-video on the reference (a 2:42 cat-introduction explainer, 720
 
 Captions are all lowercase except proper names, with no punctuation.
 
-## Overlays (game UI)
+## Overlays (game UI, composited in 2D)
 
-- **Rewind**: two big black-outlined white ◀◀ triangles over a replay of the previous few seconds (the reference uses it 3 times).
+- **Rewind**: two big black-outlined white ◀◀ triangles over the replay (used 3 times).
 - **Item card**: a rounded lilac card with a darker purple title tab ("toalha") and a flat icon. It pops in next to the object it names.
 - **Info cards**: pairs of small rounded labels with an icon ("cheiro de casa" / "cheiro de fora") floating above a character.
-- **Map pins**: teardrop pins with a character's head inside, over the overhead dollhouse shot.
-- **In-picture effects** generated with the clip: cartoon dust clouds for a fight, purple wavy stink lines for a smell, motion lines.
+- **Map pins**: teardrop pins with a character's head inside, over the top-down dollhouse view.
+- **In-scene effects** (part of the 3D animation): cartoon dust clouds for a fight, purple wavy stink lines for a smell, motion lines.
 
 ## Sound
 
 - No music bed.
-- About 11 short effects: a soft **pop** when a card, pin or caption keyword appears, a **ding** on the clock zoom and the final beat, and a rewind **whoosh**.
+- About 11 short effects: a soft **pop** when a card, pin or keyword appears, a **ding** on the clock and the final beat, and a rewind **whoosh**.
 - Loudness around −17 dBFS RMS, peaks below −2 dBFS.
 
 ## Structure timing (reference)
@@ -53,5 +55,12 @@ Captions are all lowercase except proper names, with no punctuation.
 | Hook: the mistake and the hiss | 0–12 s |
 | Reframe | 12–16 s |
 | Fix loops (own room, hide box, scent swap, TV Gato gate, extra litter box) | 16–99 s |
-| Second story (the vet trip) with a wrong fix and the real fix | 99–153 s |
+| Second story (the vet trip), with a wrong fix and the real fix | 99–153 s |
 | CTA and mid-sentence loop | 153–162 s |
+
+## Lessons (why the first version was wrong)
+
+1. **Cuts were counted on thumbnails.** Every change of framing was called a cut. Run `check_cuts.py` before calling anything a cut: a cut is one isolated frame of big change, while a camera move spreads the change over several frames.
+2. **The look was labelled too early.** Calling it "AI video" first biased the rest of the review. Check perspective during a camera orbit: if the furniture turns correctly in 3D, it's a 3D scene.
+3. **Style was mistaken for artefacts.** Wavy wood grain and rubbery cartoon limbs are design choices. AI artefacts are things that *change* between frames (markings drift, objects melt).
+4. **The length of a take was never tested.** An unbroken, geometrically stable 2:42 camera move can't come from 5–10 s AI clips.

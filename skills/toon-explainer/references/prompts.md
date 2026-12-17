@@ -1,59 +1,45 @@
-# Prompt templates
+# Prompts: concept art, textures and the AI fallback
 
-`{STYLE}` is the style block from `style-bible.md`. Write prompts in English even when the video is in another language. Describe only what should be there; image and video models handle "no X" badly.
+The real pipeline is a 3D scene (`style-bible.md`). Image models are useful *before* modelling, for concept art, character turnarounds and flat hand-drawn textures. Video models are only a fallback when there is no 3D package. `{STYLE}` is the prompt block at the end of `style-bible.md`. Write prompts in English even when the video is in another language, and describe only what should be there.
 
-## 1. Set master (text-to-image)
+## Concept art (for the modeller)
 
-```text
-{STYLE}. High three-quarter overhead view of the whole dollhouse apartment: {rooms, left to right, with their key furniture}.
-All rooms visible at once, open ceiling, floating on a pale grey tiled ground, empty of characters.
-```
-
-## 2. Character sheet (text-to-image, then edit with the set master as a style reference)
+Set master:
 
 ```text
-{STYLE}. Character turnaround sheet on a plain off-white background: {character description}, shown front, side and back,
-full body, same scale, neutral standing pose, flat colours, thick dark-brown outline.
+{STYLE}. High three-quarter overhead view of the whole cut-away dollhouse apartment: {rooms, left to right, with their key furniture}.
+All rooms visible at once, open ceiling, interior walls with doorways, floating on a pale grey tiled ground, empty of characters.
 ```
 
-## 3. Room plate (image edit of the set master)
+Character turnaround:
 
 ```text
-Using the reference image, show only the {room} from eye level, as if the camera stands at the open front of the dollhouse,
-keeping the same furniture, colours and outlines. Floor edge and grey tiles visible at the bottom. 9:16 vertical.
+{STYLE}. Character turnaround sheet on a plain off-white background: {character description}, front, side and back, full body,
+same scale, neutral pose, flat colours, even dark-brown ink outline.
 ```
 
-## 4. Keyframe (image edit of the room plate + character sheets)
+## Flat textures (paint onto the 3D models)
 
 ```text
-{STYLE}. In the {room} from the reference, {framing: wide / mid / low close-up at cat height}.
-{Character A} {pose and action, mid-action}, {position in frame: left third / centre / right foreground}.
-{Character B} {pose}, {position}. {Prop} on the floor {where}. Same characters as the reference sheets.
+Seamless flat 2D texture, top-down, light honey wooden floor planks {#DEBF94}, wavy darker grain lines {#C49E70} drawn as thin ink strokes,
+no shading, no photo detail, square tile.
 ```
 
-Tips:
-- Pick the most expressive frame of the action (the hiss with fur up, the paw mid-swipe), not the start of it.
-- Leave the lower 35% of the frame calm (floor), because the captions sit there.
+Do the same for rugs with ring lines, the checked runner, the cushions and the picture frames. Check that the colours match the palette hexes.
 
-## 5. Image-to-video motion prompt
-
-Write one action and one camera move, in the present tense, plus an ending state.
-
-```text
-{Character} {single action}, {secondary motion: tail swish / ears flatten / curtain sways}.
-Camera {slowly pushes in / pans left / tilts down / stays still} {amount}. Ends with {final pose}.
-Flat cel-shaded cartoon style, outlines steady, set unchanged.
-```
-
-Examples from the reference:
-- `The tuxedo kitten steps out of the carrier, both cats freeze and puff up their fur and hiss, the orange tabby arches its back. Camera slowly pushes in. Ends with both cats facing each other, fur raised.`
-- `The woman flings the teal door open and a cartoon dust cloud bursts out with paws and tails poking from it. Camera still. Ends with the cloud filling the doorway.`
-- `Camera pushes in to the round wall clock and the hands spin quickly forward, then pulls back to show the woman walking in with the carrier.` (clock transition)
-
-## 6. Overlay assets (text-to-image on a flat background, then cut out)
+## Game-UI overlays
 
 - Item card: `flat game UI inventory card, rounded rectangle, lilac fill, darker purple title tab reading "{word}", simple flat icon of {object} in the centre, thick dark outline, isolated on plain white`
 - Map pin: `flat game map pin, teardrop shape, white border, round portrait of {character head} inside, thick dark outline, isolated on plain white`
-- Rewind: draw it with code instead (two white triangles with a black 6 px outline). It is cleaner than generating it.
+- Rewind: draw it with code (two white triangles with a black 6 px outline). It is cleaner than generating it.
 
-Write any text on a card in the video's language, and check the spelling on the image; regenerate or overlay real text if it is wrong.
+Write any card text in the video's language, check the spelling, and set real text over the card if the model gets it wrong.
+
+## Fallback: AI clips that imitate one camera move
+
+Use this only without a 3D package, and tell the user the result will have joins. This is not the reference's format.
+
+1. Make a keyframe for each beat by editing the set master (image edit with the character sheets as references).
+2. Generate each beat with a **first-and-last-frame** video model: the first frame is beat N's keyframe, the last frame is beat N+1's keyframe. Then the camera move ends exactly where the next clip starts, and the joins look like one move.
+3. Motion prompt: `Continuous smooth camera {orbit / dolly / fly through the doorway / crane up} from the first frame to the last frame, {character action}. 3D cel-shaded toon render, steady ink outlines, set unchanged.`
+4. Join the clips without transitions, then run `check_cuts.py`. The joins usually show as small cuts; regenerate the worst ones.

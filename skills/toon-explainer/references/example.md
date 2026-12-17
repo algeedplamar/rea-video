@@ -1,6 +1,6 @@
 # Worked example: a new 60-second topic
 
-Topic: "my cat scratches the sofa". Language: Brazilian Portuguese. About 160 words, so about 60 s and 20 shots. Keywords in bold.
+Topic: "my cat scratches the sofa". Language: Brazilian Portuguese. About 160 words, so about 60 s and 20–25 camera beats in **one continuous camera move**. Keywords in bold.
 
 ## script.md
 
@@ -27,19 +27,24 @@ Se o seu já destruiu o sofá, não briga. Muda o poste de lugar primeiro.
 É por isso que…
 ```
 
-## shots.md (first 10 of 20)
+## beats.md (first 10 beats; no cuts)
 
-| # | Narration | Room / framing | Camera | Action | Overlay / transition |
+| # | Narration | Framing the camera settles on | How the camera gets there | Action | Overlay |
 |---|---|---|---|---|---|
-| 1 | Se o seu gato arranha o sofá | living room, wide | slow push-in | orange tabby stretches up the sofa arm and scratches, fabric threads fly | — |
-| 2 | e você borrifa água nele | living room, mid on owner | still | owner sprays a water bottle, cat flinches | — |
-| 3 | ele para? | low close on cat | push-in | cat sits, looks innocent, ears back | — |
-| 4 | Ele para… enquanto você está olhando | doorway, owner leaving | pan right | owner walks out, cat watches her go | — |
-| 5 | De noite, o sofá está em tiras | living room, night tint, wide | slow pan | shredded sofa arm, cat asleep on top | clock push-in transition into it |
-| 6 | Ele não está se vingando | low close on paws | still | paws knead, claws out | — |
-| 7 | Está marcando território com as patas | macro on paw pads | push-in | glowing scent-mark swirls from paw pads | small info card "cheiro" pops in, pop SFX |
-| 8 | Então você compra um arranhador | entry, mid | tilt down | owner unboxes a short scratching post | item card "arranhador", pop SFX |
-| 9 | e coloca lá no canto da área de serviço | overhead pull-out of dollhouse | pull-out | post far from the sofa, map pin with cat head on the sofa | map pins |
-| 10 | Ele ignora… Arranhador escondido não marca nada. ◀◀ | laundry corner | still | cat walks past the post | rewind ◀◀, whoosh SFX |
+| 1 | Se o seu gato arranha o sofá | living room, eye level, 3/4 on the sofa | opens drifting in slowly | tabby stretches up the sofa arm and scratches, threads fly | — |
+| 2 | e você borrifa água nele | mid shot on the owner by the sofa | short orbit left around the sofa | owner sprays a water bottle, cat flinches | — |
+| 3 | ele para? | low, at cat height, cat's face | dolly down and in | cat sits, looks innocent, ears back | — |
+| 4 | Ele para… enquanto você está olhando | doorway to the hallway | pan to follow the owner out | owner walks out, cat watches her go | — |
+| 5 | De noite, o sofá está em tiras | the same sofa, evening light | push into the wall clock, hands spin, pull back out | shredded sofa arm, cat asleep on top | ding |
+| 6 | Ele não está se vingando | low close on the paws | slow dolly in | paws knead, claws out | — |
+| 7 | Está marcando território com as patas | macro on the paw pads | continue the push-in | scent swirls rise from the pads | info card "cheiro", pop |
+| 8 | Então você compra um arranhador | entry hall | whip-pan through the doorway and down the hall | owner unboxes a short scratching post | item card "arranhador", pop |
+| 9 | e coloca lá no canto da área de serviço | top-down view of the whole dollhouse | crane up over the cut walls | post far from the sofa; map pins on post and sofa | map pins |
+| 10 | Ele ignora… Arranhador escondido não marca nada. ◀◀ | laundry corner | crane down into the laundry, then rewind the move | cat walks past the post | ◀◀, whoosh |
 
-Notes on how the example follows the formula: the hook is the viewer's own move (spraying water), the reframe is "he isn't getting revenge", each fix creates the next problem (hidden post → wobbly post), the wrong way comes first with a rewind, one technique is named, there is a CTA for the already-shredded sofa, and it ends mid-sentence.
+How it follows the format:
+- The hook is the viewer's own move (spraying water), and the reframe is "he isn't getting revenge".
+- Each fix creates the next problem.
+- The wrong way comes first, with a rewind, and one technique is named.
+- There is a CTA for people whose sofa is already shredded, and it ends mid-sentence.
+- Every change of room is a camera move, never a cut.
