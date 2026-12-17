@@ -22,8 +22,8 @@ What the reference does is measured and written down in `references/`. Follow th
 
 1. **Topic and the one mistake** the viewer is about to make (that is the hook).
 2. **Language and voice** (the reference is Brazilian Portuguese, a calm female TTS voice). The script is written in that language from the start, not translated afterwards.
-3. **Length**: 60–170 s. Plan about 2.7 spoken words per second (the reference has about 430 words in 162 s).
-4. **Cast**: one human owner plus one to three characters (animals, kids). Default: the reference's owner design (`style-bible.md`).
+3. **Length**: 60–170 s. Plan about 2.7 words per second **of total runtime** (the reference has about 430 words in 162 s). While the voice is actually talking that is about 4.3 words per second, because the voice is on only about 63% of the time.
+4. **Cast**: one human owner plus one to three characters (animals, kids). Design a new owner for each new video; the reference's owner is only for remaking it (`style-bible.md`).
 5. **Tools** the user has: an image model that keeps a character consistent from a reference (for example Nano Banana / Gemini image, GPT image, Seedream, Flux Kontext), an image-to-video model (Kling, Seedance, Veo, Hailuo/MiniMax, Runway), a TTS that returns word timestamps (ElevenLabs, Azure, Google), and ffmpeg. Paid generation runs only after the user confirms the shot count and cost.
 
 ## Workflow
@@ -34,10 +34,17 @@ Follow `references/script-formula.md`: hook with the mistake, reframe, then 4–
 
 ### 2. Shot list (`shots.md`)
 
-One shot per clause, **1–5 s each (median ≈ 2.2 s)**, so about 55 shots for 160 s. Each row: number, line(s) of narration, room, framing, camera move, characters and action, overlay (if any), transition (if any). Rules:
+One shot per clause, **1–5 s each (median ≈ 2.2 s, mean ≈ 3 s)**, so about one shot per 3 s of runtime (55 shots for 160 s, about 17–23 for 50 s). Each row: number, line(s) of narration, room, framing, camera move, characters and action, overlay (if any), transition (if any). Rules:
 - Every shot is inside the same dollhouse. Move between rooms with a cut or a camera move, never a new location.
 - Mix wide room shots, mid shots of the owner and low close shots of the animals. Use one overhead pull-out to the whole dollhouse when the advice is about layout (the reference does this at the litter-box rule).
 - The gags are the **rewind** (repeat the setup, show ◀◀, play the right way), the **clock zoom** for "hours later", and an **object wipe** where a bag or towel sweeps across the lens into the next shot.
+
+### 2b. Animatic (always; the only output when there are no paid tools)
+
+Before any paid generation, cut an animatic so the user can check pacing:
+1. If there is no TTS yet, estimate `words.json`: spread each line's words over its shot at about 4.3 words per second of speech, give longer words more time, and leave a 0.3 s pause after `.`, `?` and `!`.
+2. Make one 720x1280 card per shot (the room's palette colour from `style-bible.md`, the shot number and a short description). Round every shot's start and end to whole frames (1/30 s), or the concat demuxer drifts.
+3. Run step 6 for the captions, then step 8 with `-f lavfi -i anullsrc=r=48000:cl=stereo` and `-shortest` in place of any audio file you don't have yet.
 
 ### 3. Reference sheets, then keyframes
 
@@ -63,11 +70,17 @@ python3 skills/toon-explainer/scripts/captions.py words.json -o captions.ass \
   --keywords "toalha do saquinho" "TV Gato" --width 720 --height 1280
 ```
 
-This writes word-by-word white captions and yellow keyword captions to the measured style (`format.md`). Fonts: install **Poppins SemiBold** for plain captions and **Lilita One** (or another heavy rounded display font) for keywords, or pass `--font` / `--key-font`.
+This writes word-by-word white captions and yellow keyword captions to the measured style (`format.md`). It lowercases everything except proper names: capitalised words in the middle of a sentence, and anything passed with `--keep-case`. Each keyword phrase is shown once, at its first match, and any phrase it can't find is printed.
+
+Fonts: install **Poppins SemiBold** and **Lilita One** from Google Fonts (put the .ttf files in `~/.fonts` and run `fc-cache -f`), or pass `--font` / `--key-font`. libass falls back to another font **silently**, so check which ones it really used:
+
+```bash
+ffmpeg -v verbose -i in.mp4 -vf ass=captions.ass -frames:v 1 -f null - 2>&1 | grep fontselect
+```
 
 ### 7. Overlays and sound
 
-Make the game-UI pieces as transparent PNGs: the rewind ◀◀ icon, item cards (a rounded lilac card with a title tab and a flat icon), and map pins with character-head avatars. Lay them in with ffmpeg `overlay` and a 0.15 s scale-pop. Put a short **pop** on every card or pin, and a **ding** on the clock and the reveal. Add no music, or a very low soft bed: the reference has none.
+Make the game-UI pieces as transparent PNGs: the rewind ◀◀ icon, item cards (a rounded lilac card with a title tab and a flat icon), and map pins with character-head avatars. Lay them in with ffmpeg `overlay` and a 0.15 s scale-pop. Put a short **pop** on every card or pin, and a **ding** on the clock and the reveal. Add no music, or a very low soft bed: the reference has none. Lay the effects on a silent track as long as the video (`adelay` each effect to its time, then `amix`), and export it as `sfx.wav`. With no effects, use `anullsrc` as in step 2b.
 
 ### 8. Assemble and check
 
@@ -78,7 +91,7 @@ ffmpeg -f concat -safe 0 -i clips.txt -i voice.wav -i sfx.wav \
   -map "[v]" -map "[a]" -c:v libx264 -crf 18 -pix_fmt yuv420p -c:a aac -r 30 out.mp4
 ```
 
-Then check with rea-video itself: `rea-video decompose out.mp4 -o out/check` and compare `out/check/VIDEO.md` against `format.md` (cut rate, caption timing, voice share around 60–65%). Fix anything that drifts before calling it done.
+Then check the **final footage** with rea-video itself (install it with `bash scripts/install_skill.sh` if `rea-video` isn't on the PATH): `rea-video decompose out.mp4 -o out/check --lang en`, then compare `out/check/VIDEO.md` against `format.md` (cut rate, caption timing, voice share around 60–65%). It takes a few minutes. Don't use it to check the cut rate of an animatic: neighbouring cards of the same colour merge into one shot. Fix anything that drifts before calling it done.
 
 ## Remaking the reference itself
 

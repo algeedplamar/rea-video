@@ -26,8 +26,9 @@ def norm(w):
     return re.sub(r"[^\w']+", "", w)
 
 
-def clean(w):
-    return re.sub(r"[^\w'\-]+", "", w.lower(), flags=re.UNICODE)
+def clean(w, keep_case=False):
+    w = re.sub(r"[^\w'\-]+", "", w, flags=re.UNICODE)
+    return w if keep_case else w.lower()
 
 
 def ts(t):
@@ -39,23 +40,31 @@ def ts(t):
     return f"{h}:{m:02d}:{s:02d}.{cs:02d}"
 
 
-def load_words(path):
+def load_words(path, keep_case_words=()):
+    """Lowercase everything except proper names: words listed in keep_case_words,
+    and capitalised words that don't start a sentence."""
     data = json.load(open(path, encoding="utf-8"))
     if isinstance(data, dict):
         data = data.get("words", [])
-    words = []
+    data = sorted(data, key=lambda w: float(w["start"]))
+    keep = {norm(k) for k in keep_case_words}
+    words, sentence_start = [], True
     for w in data:
-        text = clean(str(w["word"]))
+        raw = str(w["word"]).strip()
+        bare = clean(raw, keep_case=True)
+        proper = norm(bare) in keep or (bare[:1].isupper() and not sentence_start)
+        text = clean(raw, keep_case=proper)
         if text:
             words.append({"text": text, "start": float(w["start"]), "end": float(w["end"])})
-    words.sort(key=lambda w: w["start"])
+        if raw:
+            sentence_start = raw[-1] in ".!?…"
     return words
 
 
 def find_keywords(words, phrases):
     """Return list of (i, j) word index ranges (inclusive) that match a phrase."""
     keyed = [norm(w["text"]) for w in words]
-    spans, taken = [], set()
+    spans, taken, missing = [], set(), []
     for phrase in phrases:
         toks = [norm(t) for t in phrase.split() if norm(t)]
         n = len(toks)
@@ -65,7 +74,10 @@ def find_keywords(words, phrases):
             if keyed[i:i + n] == toks and not taken.intersection(range(i, i + n)):
                 spans.append((i, i + n - 1))
                 taken.update(range(i, i + n))
-    return sorted(spans)
+                break
+        else:
+            missing.append(phrase)
+    return sorted(spans), missing
 
 
 def group_plain(idx, words, max_chars, max_gap):
@@ -92,7 +104,7 @@ def build(words, phrases, width, height, font, key_font, max_chars, max_gap, hol
     plain_mv = round(height - (0.69 * height + 0.5 * plain_size))
     key_mv = round(height - (0.79 * height + 0.5 * key_size))
 
-    spans = find_keywords(words, phrases)
+    spans, missing = find_keywords(words, phrases)
     in_key = {i for a, b in spans for i in range(a, b + 1)}
 
     # items: ("plain", [idx...]) or ("key", (a, b)) in time order
@@ -147,7 +159,7 @@ def build(words, phrases, width, height, font, key_font, max_chars, max_gap, hol
         "[V4+ Styles]",
         "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, "
         "Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding",
-        f"Style: Plain,{font},{plain_size},&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,-1,0,0,0,100,100,0,0,1,{max(1, round(2 * k))},0,2,20,20,{plain_mv},1",
+        f"Style: Plain,{font},{plain_size},&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,{max(1, round(2 * k))},0,2,20,20,{plain_mv},1",
         f"Style: Key,{key_font},{key_size},&H003FD2FF,&H003FD2FF,&H00000000,&H00000000,-1,0,0,0,100,100,0,0,1,{max(2, round(4 * k))},{max(2, round(4 * k))},2,20,20,{key_mv},1",
         "",
         "[Events]",
@@ -157,14 +169,15 @@ def build(words, phrases, width, height, font, key_font, max_chars, max_gap, hol
         if e - s < 0.04:
             e = s + 0.04
         out.append(f"Dialogue: 0,{ts(s)},{ts(e)},{style},,0,0,0,,{text}")
-    return "\n".join(out) + "\n", len(events), len(spans)
+    return "\n".join(out) + "\n", len(events), len(spans), missing
 
 
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("words", help="word timings JSON")
     p.add_argument("-o", "--out", default="captions.ass")
-    p.add_argument("--keywords", nargs="*", default=[], help="phrases to show as yellow keyword captions")
+    p.add_argument("--keywords", nargs="*", default=[], help="phrases to show as yellow keyword captions (first match of each)")
+    p.add_argument("--keep-case", nargs="*", default=[], help="proper names to keep capitalised (capitalised words mid-sentence are kept anyway)")
     p.add_argument("--width", type=int, default=720)
     p.add_argument("--height", type=int, default=1280)
     p.add_argument("--font", default="Poppins SemiBold")
@@ -174,15 +187,16 @@ def main(argv=None):
     p.add_argument("--hold", type=float, default=0.35, help="how long a caption stays after its last word (s)")
     a = p.parse_args(argv)
 
-    words = load_words(a.words)
+    a.keywords = [k.replace("*", "").strip() for k in a.keywords if k.replace("*", "").strip()]
+    words = load_words(a.words, a.keep_case)
     if not words:
         sys.exit("no words in input")
-    ass, n_events, n_keys = build(words, a.keywords, a.width, a.height, a.font, a.key_font,
+    ass, n_events, n_keys, missing = build(words, a.keywords, a.width, a.height, a.font, a.key_font,
                                   a.max_chars, a.max_gap, a.hold)
     open(a.out, "w", encoding="utf-8").write(ass)
-    missing = len(a.keywords) and n_keys < len(a.keywords)
-    print(f"{a.out}: {n_events} caption events, {n_keys} keyword phrase(s) found"
-          + (" (some --keywords were not found in the words)" if missing else ""))
+    print(f"{a.out}: {n_events} caption events, {n_keys} keyword phrase(s) found")
+    for m in missing:
+        print(f"  keyword not found in the words: {m!r}")
 
 
 if __name__ == "__main__":

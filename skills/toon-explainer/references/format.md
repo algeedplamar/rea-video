@@ -8,7 +8,7 @@ Measured with rea-video on the reference (a 2:42 cat-introduction explainer, 720
 |---|---|---|
 | Aspect / size | 9:16, 720x1280, 30 fps | 9:16; 1080x1920 is fine, scale captions with `--width/--height` |
 | How it is made | AI image-to-video from cartoon keyframes, all in one consistent set | same |
-| Shots | 55 in 162 s | about 1 shot per 3 s of runtime |
+| Shots | 55 in 162 s | one per clause: about 1 shot per 3 s of runtime |
 | Shot length | median 2.2 s, 10 under 1 s, 11 over 5 s, longest 11 s | mostly 1.5–4 s; long shots only for a continuous action |
 | Camera | almost every shot moves: slow push-in, pan, tilt-down, one overhead pull-out | one smooth move per shot, never handheld shake |
 | Transitions | hard cuts; zoom into a wall clock ("hours later"); a bag sweeping across the lens as a wipe; ◀◀ rewind | same set of four |
@@ -17,7 +17,7 @@ Measured with rea-video on the reference (a 2:42 cat-introduction explainer, 720
 
 - TTS voice-over, laid on in post across the cuts (rea-video: TTS 64%). Calm, friendly, mid pitch (median F0 ≈ 158 Hz), conversational Brazilian Portuguese.
 - Voice is on about 63% of the runtime. There are short pauses after each punchline, where the picture carries the gag.
-- About 2.7 words per second over the whole video.
+- About 2.7 words per second over the whole runtime, which is about 4.3 words per second while the voice is talking.
 
 ## Captions
 

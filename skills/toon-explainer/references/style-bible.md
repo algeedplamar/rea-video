@@ -38,11 +38,11 @@ One apartment, built once in the **set master** and never redesigned:
 - bedroom: yellow bedspread, green curtains, white wardrobe, a bedside lamp;
 - hallway / entry: teal front door, a round gold mirror, a wall clock, a checked runner rug, a coat rack.
 
-For a new topic, keep the dollhouse idea and the palette, and change the rooms to suit it (a nursery, a kitchen, a balcony).
+The layout above is the reference's, for remaking it. For a new video, keep the dollhouse idea and the palette, and design your own rooms to suit the topic (a nursery, a kitchen, a balcony), with a different arrangement and key furniture.
 
 ## Characters
 
-- **Owner** (default): woman, dark chin-length bob, teal T-shirt, dark navy jeans, white socks, no shoes indoors, dot eyes, small open mouth when talking.
+- **Owner**: the reference's owner is a woman with a dark chin-length bob, a teal T-shirt, dark navy jeans and white socks. Use her only to remake the reference itself. For a new video, design your own owner in the same proportions, for example: *a man with short curly dark hair and round glasses, a mustard sweater, grey trousers and striped socks*.
 - **Animals**: chunky simple bodies, clear markings in 2 or 3 flat colours (orange tabby with darker stripes; black-and-white tuxedo). Expressions come from the pose: puffed fur, flat ears, a raised paw.
 - Keep 1–3 characters. Each new one gets its own front, side and back sheet.
 
